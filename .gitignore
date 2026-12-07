@@ -1,0 +1,20 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs & OS files
+*.log
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Ignore source PDFs in root (keep website's public/docs/KML-CSR-POLICY.pdf)
+/*.pdf
+!public/docs/KML-CSR-POLICY.pdf

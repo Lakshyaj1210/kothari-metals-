@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #061224;
+  --color-navy-900: #0B1F3A;
+  --color-navy-800: #132D52;
+  --color-navy-700: #1D4073;
+  --color-amber-500: #F5A623;
+  --color-amber-400: #FFB946;
+  --color-amber-600: #D98E14;
+  --color-surface-light: #F6F8FA;
+  --color-surface-card: #FFFFFF;
+  --color-slate-900: #0F172A;
+  --color-slate-700: #334155;
+  --color-slate-600: #475569;
+  --color-slate-500: #64748B;
+  --color-slate-300: #CBD5E1;
+  --color-slate-200: #E2E8F0;
+  --color-slate-100: #F1F5F9;
+
+  --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --shadow-card: 0 10px 30px -10px rgba(11, 31, 58, 0.08), 0 1px 3px rgba(11, 31, 58, 0.04);
+  --shadow-card-hover: 0 24px 48px -12px rgba(11, 31, 58, 0.16), 0 4px 12px rgba(11, 31, 58, 0.06);
+  --shadow-glow-amber: 0 12px 32px -8px rgba(245, 166, 35, 0.4);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    background-color: var(--color-surface-light);
+    color: var(--color-slate-900);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber-500);
+    outline-offset: 3px;
+  }
+}
+
+/* Subtle metallic mesh + noise surface */
+.bg-metallic-navy {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(245, 166, 35, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 78%, rgba(29, 64, 115, 0.45), transparent 50%),
+    linear-gradient(135deg, #061224 0%, #0B1F3A 52%, #132D52 100%);
+}
+
+.bg-metallic-subtle {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(11, 31, 58, 0.04), transparent 40%),
+    linear-gradient(180deg, #FFFFFF 0%, #F6F8FA 100%);
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+  }
+}
