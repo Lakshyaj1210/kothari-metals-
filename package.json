@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/check-images.mjs",
+    "prebuild": "node scripts/check-images.mjs && node scripts/generate-seo-files.mjs",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/prerender-meta.mjs",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "preview": "vite preview",
-    "build:map": "node scripts/build-india-map.mjs"
+    "build:map": "node scripts/build-india-map.mjs",
+    "test:phone": "node scripts/test-phone.mjs",
+    "test:enquiry": "node scripts/test-enquiry.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -18,6 +21,7 @@
     "gsap": "^3.15.1",
     "lenis": "^1.1.18",
     "lucide-react": "^0.468.0",
+    "nodemailer": "^10.6.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-helmet-async": "^2.0.5",
@@ -29,9 +33,11 @@
   "devDependencies": {
     "@eslint/js": "^9.17.0",
     "@tailwindcss/vite": "^4.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@types/three": "^0.187.0",
+    "@vercel/node": "^38.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "d3-geo": "^3.1.2",
     "eslint": "^9.17.0",

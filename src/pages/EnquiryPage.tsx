@@ -1,32 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { motion } from 'framer-motion';
-import { CheckCircle2, ExternalLink, Loader2, Send } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Loader2, Mail, Phone, Send } from 'lucide-react';
+import { company } from '../data/company';
 import { products, onRequestProducts } from '../data/products';
-import { submitEnquiry } from '../services/enquiryService';
+import { enquiryFormSchema, type EnquiryFormValues } from '../lib/enquirySchemas';
+import { parsePhones } from '../lib/phone';
+import { EnquiryDeliveryError, submitEnquiry } from '../services/enquiryService';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
 import { Button } from '../components/Button';
-
-const enquirySchema = z.object({
-  fullName: z.string().min(2, 'Please enter your full name'),
-  phone: z.string().min(7, 'Please enter a valid phone number'),
-  email: z.string().email('Please enter a valid email address'),
-  companyName: z.string().optional(),
-  product: z.string().min(1, 'Please select a product'),
-  grade: z.string().optional(),
-  quantity: z.string().optional(),
-  unit: z.enum(['MT', 'kg']),
-  deliveryLocation: z.string().optional(),
-  requiredBy: z.string().optional(),
-  comments: z.string().optional(),
-  website: z.string().max(0).optional(), // honeypot
-});
-
-type EnquiryFormValues = z.infer<typeof enquirySchema>;
 
 const allProductOptions = [
   ...products.map((p) => ({ slug: p.slug, name: p.name })),
@@ -39,20 +24,25 @@ const allProductOptions = [
 export default function EnquiryPage() {
   const [searchParams] = useSearchParams();
   const preselectedSlug = searchParams.get('product') ?? '';
+  const renderTimeRef = useRef<number>(Date.now());
+
   const [submitted, setSubmitted] = useState<{ mode: 'endpoint' | 'mailto'; mailtoUrl?: string } | null>(
     null,
   );
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorFallback, setErrorFallback] = useState<{ mailtoUrl: string } | null>(null);
 
   const matchedProduct = allProductOptions.find((p) => p.slug === preselectedSlug);
+  const primaryPhone = parsePhones(company.headOffice.phones[0] ?? '')[0];
 
   const {
     register,
     handleSubmit,
+    reset,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<EnquiryFormValues>({
-    resolver: zodResolver(enquirySchema),
+    resolver: zodResolver(enquiryFormSchema),
+    shouldFocusError: true,
     defaultValues: {
       product: matchedProduct ? matchedProduct.name : '',
       unit: 'MT',
@@ -66,9 +56,26 @@ export default function EnquiryPage() {
     }
   }, [matchedProduct, setValue]);
 
+  const resetFormState = () => {
+    renderTimeRef.current = Date.now();
+    reset({
+      fullName: '',
+      phone: '',
+      email: '',
+      companyName: '',
+      product: matchedProduct ? matchedProduct.name : '',
+      grade: '',
+      quantity: '',
+      unit: 'MT',
+      deliveryLocation: '',
+      requiredBy: '',
+      comments: '',
+      website: '',
+    });
+  };
+
   const onSubmit = async (data: EnquiryFormValues) => {
-    setErrorMsg(null);
-    // Silently ignore if honeypot is filled
+    setErrorFallback(null);
     if (data.website && data.website.length > 0) {
       setSubmitted({ mode: 'endpoint' });
       return;
@@ -76,7 +83,7 @@ export default function EnquiryPage() {
 
     try {
       const result = await submitEnquiry({
-        type: 'enquiry',
+        formType: 'enquiry',
         fullName: data.fullName,
         phone: data.phone,
         email: data.email,
@@ -88,10 +95,17 @@ export default function EnquiryPage() {
         deliveryLocation: data.deliveryLocation,
         requiredBy: data.requiredBy,
         comments: data.comments || '',
+        website: data.website || '',
+        ts: renderTimeRef.current,
       });
+      resetFormState();
       setSubmitted(result);
-    } catch {
-      setErrorMsg('Unable to submit online right now. Please try again or email sales@kotharimetals.in.');
+    } catch (err) {
+      if (err instanceof EnquiryDeliveryError) {
+        setErrorFallback({ mailtoUrl: err.mailtoUrl });
+      } else {
+        setErrorFallback({ mailtoUrl: `mailto:${company.headOffice.salesEmail}` });
+      }
     }
   };
 
@@ -133,6 +147,16 @@ export default function EnquiryPage() {
 
       <Section variant="light">
         <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-6 shadow-[var(--shadow-card)] sm:p-10">
+          <div role="status" aria-live="polite" className="sr-only">
+            {isSubmitting
+              ? 'Submitting your enquiry...'
+              : submitted
+                ? 'Enquiry submitted.'
+                : errorFallback
+                  ? 'Online delivery is temporarily unavailable. You can open an email draft below.'
+                  : ''}
+          </div>
+
           {submitted ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
@@ -143,17 +167,21 @@ export default function EnquiryPage() {
                 <CheckCircle2 className="h-9 w-9" />
               </div>
               <h2 className="mt-4 font-heading text-2xl font-bold text-navy-900">
-                Enquiry Ready
+                {submitted.mode === 'endpoint' ? 'Enquiry Sent' : 'Enquiry Draft Ready'}
               </h2>
               {submitted.mode === 'endpoint' ? (
                 <p className="mt-2 text-sm text-slate-600">
-                  Thank you. Your enquiry has been submitted to our sales team.
+                  Thank you. Your commercial enquiry has been sent to our sales team, who will respond
+                  shortly.
                 </p>
               ) : (
                 <>
                   <p className="mt-2 text-sm text-slate-600">
                     Click below to open your pre-filled email to{' '}
-                    <span className="font-semibold text-navy-900">sales@kotharimetals.in</span>.
+                    <span className="font-semibold text-navy-900">
+                      {company.headOffice.salesEmail}
+                    </span>
+                    .
                   </p>
                   {submitted.mailtoUrl && (
                     <div className="mt-6">
@@ -166,7 +194,13 @@ export default function EnquiryPage() {
                 </>
               )}
               <div className="mt-6">
-                <Button variant="ghost" onClick={() => setSubmitted(null)}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    resetFormState();
+                    setSubmitted(null);
+                  }}
+                >
                   Submit Another Enquiry
                 </Button>
               </div>
@@ -176,39 +210,53 @@ export default function EnquiryPage() {
               {/* Honeypot */}
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="website">Website</label>
-                <input id="website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
+                <input
+                  id="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  {...register('website')}
+                />
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="fullName" className="block text-sm font-semibold text-navy-900">
-                    Full Name <span className="text-amber-600">*</span>
+                    Full Name <span className="text-amber-700">*</span>
                   </label>
                   <input
                     id="fullName"
                     type="text"
+                    aria-invalid={Boolean(errors.fullName)}
+                    aria-describedby={errors.fullName ? 'fullName-error' : undefined}
                     {...register('fullName')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     placeholder="Your name"
                   />
                   {errors.fullName && (
-                    <p className="mt-1 text-xs text-red-600">{errors.fullName.message}</p>
+                    <p id="fullName-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {errors.fullName.message}
+                    </p>
                   )}
                 </div>
 
                 <div>
                   <label htmlFor="phone" className="block text-sm font-semibold text-navy-900">
-                    Phone <span className="text-amber-600">*</span>
+                    Phone <span className="text-amber-700">*</span>
                   </label>
                   <input
                     id="phone"
                     type="tel"
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={errors.phone ? 'phone-error' : undefined}
                     {...register('phone')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     placeholder="+91 ..."
                   />
                   {errors.phone && (
-                    <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
+                    <p id="phone-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {errors.phone.message}
+                    </p>
                   )}
                 </div>
               </div>
@@ -216,17 +264,21 @@ export default function EnquiryPage() {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="email" className="block text-sm font-semibold text-navy-900">
-                    Email <span className="text-amber-600">*</span>
+                    Email <span className="text-amber-700">*</span>
                   </label>
                   <input
                     id="email"
                     type="email"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'email-error' : undefined}
                     {...register('email')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     placeholder="name@company.com"
                   />
                   {errors.email && (
-                    <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+                    <p id="email-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {errors.email.message}
+                    </p>
                   )}
                 </div>
 
@@ -237,20 +289,29 @@ export default function EnquiryPage() {
                   <input
                     id="companyName"
                     type="text"
+                    aria-invalid={Boolean(errors.companyName)}
+                    aria-describedby={errors.companyName ? 'companyName-error' : undefined}
                     {...register('companyName')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     placeholder="Organization name"
                   />
+                  {errors.companyName && (
+                    <p id="companyName-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {errors.companyName.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="product" className="block text-sm font-semibold text-navy-900">
-                    Product <span className="text-amber-600">*</span>
+                    Product <span className="text-amber-700">*</span>
                   </label>
                   <select
                     id="product"
+                    aria-invalid={Boolean(errors.product)}
+                    aria-describedby={errors.product ? 'product-error' : undefined}
                     {...register('product')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                   >
@@ -262,7 +323,9 @@ export default function EnquiryPage() {
                     ))}
                   </select>
                   {errors.product && (
-                    <p className="mt-1 text-xs text-red-600">{errors.product.message}</p>
+                    <p id="product-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {errors.product.message}
+                    </p>
                   )}
                 </div>
 
@@ -342,16 +405,51 @@ export default function EnquiryPage() {
                 <textarea
                   id="comments"
                   rows={4}
+                  aria-invalid={Boolean(errors.comments)}
+                  aria-describedby={errors.comments ? 'comments-error' : undefined}
                   {...register('comments')}
                   className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                   placeholder="Any additional requirements, preferred port/branch, or delivery schedule..."
                 />
+                {errors.comments && (
+                  <p id="comments-error" role="alert" className="mt-1 text-xs text-red-600">
+                    {errors.comments.message}
+                  </p>
+                )}
               </div>
 
-              {errorMsg && (
-                <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-                  {errorMsg}
-                </p>
+              {errorFallback && (
+                <div
+                  role="alert"
+                  className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800"
+                >
+                  <p className="font-medium text-navy-900">
+                    Online enquiry submission is temporarily unavailable. Please open your pre-filled
+                    email draft or contact our sales desk directly.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button href={errorFallback.mailtoUrl} variant="primary" size="sm">
+                      Open email draft
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Button>
+                    {primaryPhone && (
+                      <a
+                        href={primaryPhone.href}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 underline hover:text-amber-700"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        {primaryPhone.label}
+                      </a>
+                    )}
+                    <a
+                      href={`mailto:${company.headOffice.salesEmail}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 underline hover:text-amber-700"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      {company.headOffice.salesEmail}
+                    </a>
+                  </div>
+                </div>
               )}
 
               <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>

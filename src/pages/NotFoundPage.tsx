@@ -9,6 +9,7 @@ export default function NotFoundPage() {
         title="Page Not Found"
         description="The requested page could not be found."
         path="/404"
+        noindex
       />
       <Section variant="light" className="flex min-h-[65vh] items-center">
         <div className="mx-auto max-w-lg text-center">

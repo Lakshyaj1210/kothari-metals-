@@ -1,7 +1,7 @@
 import { company } from '../data/company';
 
 export interface EnquiryPayload {
-  type: 'enquiry' | 'contact';
+  formType: 'enquiry' | 'contact';
   fullName: string;
   phone: string;
   email: string;
@@ -14,39 +14,22 @@ export interface EnquiryPayload {
   requiredBy?: string;
   subject?: string;
   comments: string;
+  website?: string;
+  ts: number;
+  pageUrl?: string;
 }
 
 export interface SubmissionResult {
   mode: 'endpoint' | 'mailto';
   mailtoUrl?: string;
+  message?: string;
 }
 
-export async function submitEnquiry(payload: EnquiryPayload): Promise<SubmissionResult> {
-  const endpoint = import.meta.env.VITE_FORM_ENDPOINT as string | undefined;
+let devFallbackLogged = false;
 
-  if (endpoint && endpoint.trim().length > 0) {
-    const response = await fetch(endpoint.trim(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        ...payload,
-        submittedAt: new Date().toISOString(),
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Submission failed with status ${response.status}`);
-    }
-
-    return { mode: 'endpoint' };
-  }
-
-  // Fallback to mailto: link when VITE_FORM_ENDPOINT is not configured
+export function buildMailtoUrl(payload: EnquiryPayload): string {
   const subject =
-    payload.type === 'enquiry'
+    payload.formType === 'enquiry'
       ? `Product Enquiry${payload.product ? `: ${payload.product}` : ''} — ${payload.companyName || payload.fullName}`
       : `Website Contact${payload.subject ? `: ${payload.subject}` : ''} — ${payload.fullName}`;
 
@@ -65,9 +48,73 @@ export async function submitEnquiry(payload: EnquiryPayload): Promise<Submission
     payload.comments,
   ].filter((l) => l !== null);
 
-  const mailtoUrl = `mailto:${company.headOffice.salesEmail}?subject=${encodeURIComponent(
+  return `mailto:${company.headOffice.salesEmail}?subject=${encodeURIComponent(
     subject,
   )}&body=${encodeURIComponent(lines.join('\n'))}`;
+}
 
-  return { mode: 'mailto', mailtoUrl };
+export class EnquiryDeliveryError extends Error {
+  readonly code: string;
+  readonly mailtoUrl: string;
+
+  constructor(code: string, mailtoUrl: string) {
+    super('Unable to submit online.');
+    this.code = code;
+    this.mailtoUrl = mailtoUrl;
+  }
+}
+
+export async function submitEnquiry(payload: EnquiryPayload): Promise<SubmissionResult> {
+  const customEndpoint = import.meta.env.VITE_FORM_ENDPOINT as string | undefined;
+  const endpoint =
+    customEndpoint && customEndpoint.trim().length > 0 ? customEndpoint.trim() : '/api/enquiry';
+  const mailtoUrl = buildMailtoUrl(payload);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        ...payload,
+        pageUrl:
+          payload.pageUrl || (typeof window !== 'undefined' ? window.location.href : undefined),
+      }),
+    });
+
+    // In `vite dev`, `/api/*` is not served unless running `vercel dev`.
+    if (response.status === 404 && import.meta.env.DEV && endpoint === '/api/enquiry') {
+      if (!devFallbackLogged) {
+        devFallbackLogged = true;
+        console.info(
+          '[enquiryService] /api/enquiry is unavailable in `vite dev` (404); falling back to mailto draft.',
+        );
+      }
+      return { mode: 'mailto', mailtoUrl };
+    }
+
+    let body: { ok?: boolean; code?: string; message?: string } | null = null;
+    try {
+      body = (await response.json()) as { ok?: boolean; code?: string; message?: string };
+    } catch {
+      body = null;
+    }
+
+    if (!response.ok || body?.ok === false) {
+      throw new EnquiryDeliveryError(body?.code || `http_${response.status}`, mailtoUrl);
+    }
+
+    return {
+      mode: 'endpoint',
+      mailtoUrl,
+      message: body?.message,
+    };
+  } catch (err) {
+    if (err instanceof EnquiryDeliveryError) {
+      throw err;
+    }
+    throw new EnquiryDeliveryError('network_error', mailtoUrl);
+  }
 }

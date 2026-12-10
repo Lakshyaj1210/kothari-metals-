@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { type Branch } from '../data/branches';
+import { parsePhones } from '../lib/phone';
 import {
   INDIA_MAP_VIEWBOX,
   branchMapCoords,
@@ -209,9 +210,17 @@ export function IndiaMap({ branches, selectedId, onSelect }: IndiaMapProps) {
                 {previewBranch.label} ({previewBranch.state})
               </p>
             </div>
-            <span className="text-xs text-slate-300">
-              {previewBranch.phones[0]}
-            </span>
+            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-slate-300">
+              {previewBranch.phones.flatMap(parsePhones).map((phone) => (
+                <a
+                  key={`${phone.href}-${phone.label}`}
+                  href={phone.href}
+                  className="hover:text-amber-400"
+                >
+                  {phone.label}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       )}

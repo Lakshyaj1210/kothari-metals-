@@ -20,3 +20,10 @@ Thumbs.db
 # Ignore source PDFs in root (keep website's public/docs/KML-CSR-POLICY.pdf)
 /*.pdf
 !public/docs/KML-CSR-POLICY.pdf
+
+# Local audit reports & screenshots
+review-output/
+
+# Generated SEO files (built in prebuild from src/data/seoMeta.ts)
+public/robots.txt
+public/sitemap.xml

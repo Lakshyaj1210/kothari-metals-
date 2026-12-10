@@ -55,12 +55,13 @@ export default function LeadershipPage() {
                 <div className="aspect-[438/360] w-full overflow-hidden bg-slate-100">
                   <SafeImage
                     src={director.image}
-                    alt={`${director.name}, ${director.title}`}
+                    alt={`Portrait of ${director.name}`}
                     fallbackLabel={director.name}
                     width={438}
                     height={380}
                     revealClip
-                    className="h-full w-full object-cover object-top"
+                    className="h-full w-full object-cover"
+                    style={{ objectPosition: director.imagePosition ?? '50% 20%' }}
                   />
                 </div>
                 <div className="p-6">

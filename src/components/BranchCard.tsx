@@ -1,5 +1,6 @@
 import { Building2, Mail, MapPin as MapPinIcon, Phone, User } from 'lucide-react';
 import { Branch } from '../data/branches';
+import { parsePhones } from '../lib/phone';
 
 interface BranchCardProps {
   branch: Branch;
@@ -72,15 +73,15 @@ export function BranchCard({ branch, active = false, onSelect }: BranchCardProps
         )}
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
-          {branch.phones.map((phone) => (
+          {branch.phones.flatMap(parsePhones).map((phone) => (
             <a
-              key={phone}
-              href={`tel:${phone.replace(/[^+\d]/g, '')}`}
+              key={`${phone.href}-${phone.label}`}
+              href={phone.href}
               onClick={(e) => e.stopPropagation()}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-navy-900 hover:text-amber-600"
             >
               <Phone className="h-3.5 w-3.5 text-amber-600" />
-              {phone}
+              {phone.label}
             </a>
           ))}
         </div>

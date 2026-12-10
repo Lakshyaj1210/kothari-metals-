@@ -29,9 +29,8 @@ export const branches: Branch[] = [
     state: 'West Bengal',
     isHeadOffice: true,
     address: '"Kothari Mansion", 20/1 Belvedere Road, Kolkata 700027',
-    // TODO: add surname
-    contactPersons: ['Mr. Vikash Kothari', 'Mr. Akhilesh', 'Mr. Harsh Kothari'],
-    phones: ['+91-33-40220700 (30 lines)', '+91-33-24566921/22'],
+    contactPersons: ['Mr. Vikash Kothari', 'Sri Akhilesh Dwivedi', 'Mr. Harsh Kothari'],
+    phones: ['+91-33-40220700 (30 lines)', '+91-33-24566921/22', '+91-9007822771'],
     email: 'sales@kotharimetals.in',
     lat: 22.5726,
     lng: 88.3639,

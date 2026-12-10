@@ -1,7 +1,8 @@
-import { company } from '../data/company';
+import { company, SHOW_LEGAL_TEMPLATE_NOTICE } from '../data/company';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
 
+// TODO(legal): review and finalize Terms of Use copy with Kothari Metals legal/management team.
 export default function TermsPage() {
   return (
     <>
@@ -12,9 +13,11 @@ export default function TermsPage() {
       />
       <Section variant="light">
         <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm sm:p-12">
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-800">
-            Note: This is a standard template — to be reviewed and finalized by {company.name}.
-          </div>
+          {SHOW_LEGAL_TEMPLATE_NOTICE && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-800">
+              Note: This is a standard template — to be reviewed and finalized by {company.name}.
+            </div>
+          )}
           <h1 className="font-heading text-3xl font-bold text-navy-900">Terms of Use</h1>
           <p className="text-sm leading-relaxed text-slate-600">
             By accessing this website, you agree to be bound by these Terms of Use and all

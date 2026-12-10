@@ -205,10 +205,12 @@ export default function HomePage() {
                 document outlining our governance and community commitments.
               </p>
             </div>
-            <Button href={company.csrPolicyUrl} download variant="secondary" size="md">
-              <Download className="h-4 w-4" />
-              Download CSR Policy
-            </Button>
+            {company.csrPolicyAvailable && (
+              <Button href={company.csrPolicyUrl} download variant="secondary" size="md">
+                <Download className="h-4 w-4" />
+                Download CSR Policy
+              </Button>
+            )}
           </div>
         </Reveal>
       </Section>

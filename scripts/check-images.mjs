@@ -5,9 +5,11 @@
  * Usage: node scripts/check-images.mjs
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import ts from 'typescript';
 
@@ -16,6 +18,24 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const SRC_DIR = path.join(ROOT_DIR, 'src');
+const esbuild = createRequire(path.join(ROOT_DIR, 'package.json'))('esbuild');
+
+async function loadCompany() {
+  const out = path.join(os.tmpdir(), `kml-company-${process.pid}.mjs`);
+  await esbuild.build({
+    entryPoints: [path.join(SRC_DIR, 'data', 'company.ts')],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile: out,
+    logLevel: 'silent',
+  });
+  try {
+    return (await import(pathToFileURL(out).href)).company;
+  } finally {
+    rmSync(out, { force: true });
+  }
+}
 
 function loadProducts() {
   const productsPath = path.join(SRC_DIR, 'data', 'products.ts');
@@ -214,6 +234,23 @@ async function main() {
 
   console.log('=== OTHER SITE IMAGES AUDIT ===');
   console.table(otherRows);
+
+  const company = await loadCompany();
+  if (company.csrPolicyAvailable) {
+    const csrResolved = resolveExactCaseUnderPublic(company.csrPolicyUrl);
+    if (!csrResolved.exists || !csrResolved.exactCase) {
+      console.error(`CSR policy file missing or mis-cased: ${company.csrPolicyUrl}`);
+      failCount++;
+    } else {
+      const pdfBytes = statSync(csrResolved.fullPath).size;
+      if (pdfBytes < 20 * 1024) {
+        console.error(
+          `CSR policy PDF is ${pdfBytes} B (< 20 KB), but company.csrPolicyAvailable is true.`,
+        );
+        failCount++;
+      }
+    }
+  }
 
   if (failCount > 0) {
     console.error(`\nImage audit FAILED (${failCount} failing asset(s)).`);

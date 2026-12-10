@@ -63,8 +63,32 @@ export default function ProductDetailPage() {
                 className="aspect-[16/10] w-full object-cover"
               />
             </div>
-            {product.imageIsIllustrative && (
-              <p className="mt-2 text-center text-xs text-slate-500">Representative image</p>
+            {(product.imageIsIllustrative || product.imageCredit) && (
+              <div className="mt-2.5 space-y-1 text-center text-xs text-slate-500">
+                {product.imageIsIllustrative && <p>Representative image</p>}
+                {product.imageCredit && (
+                  <p>
+                    Photo: {product.imageCredit.author} /{' '}
+                    <a
+                      href={product.imageCredit.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-navy-900"
+                    >
+                      {product.imageCredit.source}
+                    </a>
+                    ,{' '}
+                    <a
+                      href={product.imageCredit.licenseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-navy-900"
+                    >
+                      {product.imageCredit.license}
+                    </a>
+                  </p>
+                )}
+              </div>
             )}
           </div>
 

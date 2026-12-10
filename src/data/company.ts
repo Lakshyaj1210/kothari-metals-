@@ -1,4 +1,7 @@
+import { branches } from './branches';
 import { products } from './products';
+
+export const SHOW_LEGAL_TEMPLATE_NOTICE = false;
 
 export interface StatItem {
   id: string;
@@ -21,6 +24,7 @@ export interface Director {
   name: string;
   title: string;
   image: string;
+  imagePosition?: string;
   bio: string;
 }
 
@@ -41,8 +45,10 @@ export const company = {
   tagline: 'Resources you can Trust',
   motto: 'The Vision to Believe · The Drive to Achieve',
   foundedYear: 1977,
-  // TODO: Confirm primary domain — existing site & PDFs use kotharimetal.com while emails use kotharimetals.in
-  primaryDomain: 'https://kotharimetal.com',
+  primaryDomain: (
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SITE_URL) ||
+    'https://kotharimetals.vercel.app'
+  ).replace(/\/+$/, ''),
   logo: '/images/logo.png',
   heroSubline:
     'Importing and supplying non-ferrous metals and ferro alloys to Indian industry since 1977.',
@@ -50,6 +56,7 @@ export const company = {
   valuePropositionText:
     'We identify and act on imbalances between supply and demand, moving physical commodities from places where they are plentiful to where they are required.',
   csrPolicyUrl: '/docs/KML-CSR-POLICY.pdf',
+  csrPolicyAvailable: false,
   // TODO: Confirm ISO standard number and certificate details before displaying badge
   isoStandard: '',
   // TODO: Confirm GSTIN and CIN numbers
@@ -60,7 +67,7 @@ export const company = {
   headOffice: {
     name: 'Head Office — Kolkata',
     address: '"Kothari Mansion", 20/1 Belvedere Road, Kolkata 700027, West Bengal, India',
-    phones: ['+91-33-40220700 (30 lines)', '+91-33-24566921/22'],
+    phones: ['+91-33-40220700 (30 lines)', '+91-33-24566921/22', '+91-9007822771'],
     salesEmail: 'sales@kotharimetals.in',
     hrEmail: 'hrd@kotharimetals.in',
   },
@@ -89,10 +96,9 @@ export const company = {
     },
     {
       id: 'presence',
-      label: 'Pan-India Network',
-      value: 6,
-      suffix: ' + HQ',
-      detail: '6 branches plus Kolkata Head Office',
+      label: 'Offices Across India',
+      value: branches.length,
+      detail: `Head Office in Kolkata + ${branches.filter((b) => !b.isHeadOffice).length} regional branches`,
     },
     {
       id: 'products',
@@ -166,6 +172,7 @@ export const company = {
         name: 'Mr. Ranjit Singh Kothari',
         title: 'Managing Director',
         image: '/images/director-ranjit-singh-kothari.jpg',
+        imagePosition: '50% 0%',
         // TODO: Add director biography once confirmed
         bio: '',
       },
@@ -174,15 +181,16 @@ export const company = {
         name: 'Mr. Vikash Kothari',
         title: 'Director',
         image: '/images/director-vikash-kothari.jpg',
+        imagePosition: '42% 35%',
         // TODO: Add director biography once confirmed
         bio: '',
       },
-      // TODO: replace name, title and photo
       {
         id: 'director-3',
         name: 'Mr. Harsh Kothari',
         title: 'Director',
-        image: '/images/director-placeholder.svg',
+        image: '/images/director-3.jpg',
+        imagePosition: '50% 35%',
         bio: '',
       },
     ] as Director[],

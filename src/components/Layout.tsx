@@ -11,6 +11,7 @@ import {
   setLenisInstance,
 } from '../lib/gsap';
 import { skipActiveViewTransition } from '../lib/transition';
+import { parsePhones } from '../lib/phone';
 import { SafeImage } from './SafeImage';
 import { Button } from './Button';
 import { CustomCursor } from './CustomCursor';
@@ -399,11 +400,13 @@ export function Layout({ children }: { children: ReactNode }) {
                     Branch Contacts
                   </TransitionLink>
                 </li>
-                <li>
-                  <a href={company.csrPolicyUrl} download className="link-sweep hover:text-amber-400">
-                    CSR Policy (PDF)
-                  </a>
-                </li>
+                {company.csrPolicyAvailable && (
+                  <li>
+                    <a href={company.csrPolicyUrl} download className="link-sweep hover:text-amber-400">
+                      CSR Policy (PDF)
+                    </a>
+                  </li>
+                )}
                 <li>
                   <TransitionLink to="/privacy" className="link-sweep hover:text-amber-400">
                     Privacy Policy
@@ -430,13 +433,13 @@ export function Layout({ children }: { children: ReactNode }) {
                 <li className="flex items-start gap-2.5">
                   <Phone className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                   <div className="space-y-1">
-                    {company.headOffice.phones.map((p) => (
+                    {company.headOffice.phones.flatMap(parsePhones).map((phone) => (
                       <a
-                        key={p}
-                        href={`tel:${p.replace(/[^+\d]/g, '')}`}
+                        key={`${phone.href}-${phone.label}`}
+                        href={phone.href}
                         className="block hover:text-amber-400"
                       >
-                        {p}
+                        {phone.label}
                       </a>
                     ))}
                   </div>

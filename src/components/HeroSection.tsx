@@ -238,7 +238,7 @@ export function HeroSection() {
                     Pure Metals &amp; Ferro Alloys
                   </span>
                   <p className="mt-1.5 font-heading text-sm font-semibold text-white">
-                    Port-Proximate Supply Since 1977
+                    Trusted Metals Supply Since 1977
                   </p>
                 </div>
               </div>

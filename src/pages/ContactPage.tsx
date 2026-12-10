@@ -1,57 +1,78 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { CheckCircle2, ExternalLink, Loader2, Mail, Phone, Send } from 'lucide-react';
 import { branches, Branch } from '../data/branches';
 import { company } from '../data/company';
-import { submitEnquiry } from '../services/enquiryService';
+import { contactFormSchema, type ContactFormValues } from '../lib/enquirySchemas';
+import { parsePhones } from '../lib/phone';
+import { EnquiryDeliveryError, submitEnquiry } from '../services/enquiryService';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
 import { BranchCard } from '../components/BranchCard';
 import { Button } from '../components/Button';
 import { TransitionLink } from '../components/TransitionLink';
 
-const contactSchema = z.object({
-  fullName: z.string().min(2, 'Please enter your name'),
-  phone: z.string().min(7, 'Please enter a valid phone number'),
-  email: z.string().email('Please enter a valid email'),
-  subject: z.string().min(2, 'Please enter a subject'),
-  comments: z.string().min(5, 'Please enter your message'),
-  website: z.string().max(0).optional(),
-});
-
-type ContactFormValues = z.infer<typeof contactSchema>;
-
 export default function ContactPage() {
   const [selectedBranch, setSelectedBranch] = useState<Branch>(branches[0]!);
+  const renderTimeRef = useRef<number>(Date.now());
   const [submitted, setSubmitted] = useState<{ mode: 'endpoint' | 'mailto'; mailtoUrl?: string } | null>(
     null,
   );
+  const [errorFallback, setErrorFallback] = useState<{ mailtoUrl: string } | null>(null);
+
+  const primaryPhone = parsePhones(company.headOffice.phones[0] ?? '')[0];
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<ContactFormValues>({
-    resolver: zodResolver(contactSchema),
+    resolver: zodResolver(contactFormSchema),
+    shouldFocusError: true,
     defaultValues: { website: '' },
   });
 
+  const resetFormState = () => {
+    renderTimeRef.current = Date.now();
+    reset({
+      fullName: '',
+      phone: '',
+      email: '',
+      subject: '',
+      comments: '',
+      website: '',
+    });
+  };
+
   const onSubmit = async (data: ContactFormValues) => {
+    setErrorFallback(null);
     if (data.website && data.website.length > 0) {
       setSubmitted({ mode: 'endpoint' });
       return;
     }
-    const result = await submitEnquiry({
-      type: 'contact',
-      fullName: data.fullName,
-      phone: data.phone,
-      email: data.email,
-      subject: data.subject,
-      comments: data.comments,
-    });
-    setSubmitted(result);
+
+    try {
+      const result = await submitEnquiry({
+        formType: 'contact',
+        fullName: data.fullName,
+        phone: data.phone,
+        email: data.email,
+        subject: data.subject,
+        comments: data.comments,
+        website: data.website || '',
+        ts: renderTimeRef.current,
+      });
+      resetFormState();
+      setSubmitted(result);
+    } catch (err) {
+      if (err instanceof EnquiryDeliveryError) {
+        setErrorFallback({ mailtoUrl: err.mailtoUrl });
+      } else {
+        setErrorFallback({ mailtoUrl: `mailto:${company.headOffice.salesEmail}` });
+      }
+    }
   };
 
   const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
@@ -84,13 +105,16 @@ export default function ContactPage() {
           </h1>
         </div>
         <div className="mt-6 flex flex-wrap gap-6 text-sm text-slate-300">
-          <a
-            href={`tel:${company.headOffice.phones[0]!.replace(/[^+\d]/g, '')}`}
-            className="inline-flex items-center gap-2 hover:text-amber-400"
-          >
-            <Phone className="h-4 w-4 text-amber-400" />
-            {company.headOffice.phones[0]}
-          </a>
+          {company.headOffice.phones.flatMap(parsePhones).map((phone) => (
+            <a
+              key={`${phone.href}-${phone.label}`}
+              href={phone.href}
+              className="inline-flex items-center gap-2 hover:text-amber-400"
+            >
+              <Phone className="h-4 w-4 text-amber-400" />
+              {phone.label}
+            </a>
+          ))}
           <a
             href={`mailto:${company.headOffice.salesEmail}`}
             className="inline-flex items-center gap-2 hover:text-amber-400"
@@ -153,21 +177,31 @@ export default function ContactPage() {
               <h2 className="font-heading text-2xl font-bold text-navy-900">Send a Message</h2>
               <p className="mt-1 text-sm text-slate-600">
                 For product quotes, you can also use our{' '}
-                <TransitionLink to="/enquiry" className="font-semibold text-amber-600 underline">
+                <TransitionLink to="/enquiry" className="font-semibold text-amber-700 underline">
                   dedicated Enquiry form
                 </TransitionLink>
                 .
               </p>
 
+              <div role="status" aria-live="polite" className="sr-only">
+                {isSubmitting
+                  ? 'Sending your message...'
+                  : submitted
+                    ? 'Message sent.'
+                    : errorFallback
+                      ? 'Online delivery is temporarily unavailable. You can open an email draft below.'
+                      : ''}
+              </div>
+
               {submitted ? (
                 <div className="py-8 text-center">
                   <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
                   <h3 className="mt-3 font-heading text-xl font-bold text-navy-900">
-                    Message Ready
+                    {submitted.mode === 'endpoint' ? 'Message Sent' : 'Message Draft Ready'}
                   </h3>
                   {submitted.mode === 'endpoint' ? (
                     <p className="mt-2 text-sm text-slate-600">
-                      Thank you for contacting us. We will respond shortly.
+                      Thank you for contacting us. Our team will respond shortly.
                     </p>
                   ) : (
                     submitted.mailtoUrl && (
@@ -179,6 +213,18 @@ export default function ContactPage() {
                       </div>
                     )
                   )}
+                  <div className="mt-5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        resetFormState();
+                        setSubmitted(null);
+                      }}
+                    >
+                      Send Another Message
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
@@ -193,11 +239,15 @@ export default function ContactPage() {
                     <input
                       id="c-name"
                       type="text"
+                      aria-invalid={Boolean(errors.fullName)}
+                      aria-describedby={errors.fullName ? 'c-name-error' : undefined}
                       {...register('fullName')}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     />
                     {errors.fullName && (
-                      <p className="mt-1 text-xs text-red-600">{errors.fullName.message}</p>
+                      <p id="c-name-error" role="alert" className="mt-1 text-xs text-red-600">
+                        {errors.fullName.message}
+                      </p>
                     )}
                   </div>
 
@@ -208,11 +258,15 @@ export default function ContactPage() {
                     <input
                       id="c-phone"
                       type="tel"
+                      aria-invalid={Boolean(errors.phone)}
+                      aria-describedby={errors.phone ? 'c-phone-error' : undefined}
                       {...register('phone')}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     />
                     {errors.phone && (
-                      <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>
+                      <p id="c-phone-error" role="alert" className="mt-1 text-xs text-red-600">
+                        {errors.phone.message}
+                      </p>
                     )}
                   </div>
 
@@ -223,11 +277,15 @@ export default function ContactPage() {
                     <input
                       id="c-email"
                       type="email"
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? 'c-email-error' : undefined}
                       {...register('email')}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     />
                     {errors.email && (
-                      <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+                      <p id="c-email-error" role="alert" className="mt-1 text-xs text-red-600">
+                        {errors.email.message}
+                      </p>
                     )}
                   </div>
 
@@ -238,11 +296,15 @@ export default function ContactPage() {
                     <input
                       id="c-subject"
                       type="text"
+                      aria-invalid={Boolean(errors.subject)}
+                      aria-describedby={errors.subject ? 'c-subject-error' : undefined}
                       {...register('subject')}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     />
                     {errors.subject && (
-                      <p className="mt-1 text-xs text-red-600">{errors.subject.message}</p>
+                      <p id="c-subject-error" role="alert" className="mt-1 text-xs text-red-600">
+                        {errors.subject.message}
+                      </p>
                     )}
                   </div>
 
@@ -253,13 +315,51 @@ export default function ContactPage() {
                     <textarea
                       id="c-msg"
                       rows={4}
+                      aria-invalid={Boolean(errors.comments)}
+                      aria-describedby={errors.comments ? 'c-msg-error' : undefined}
                       {...register('comments')}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
                     />
                     {errors.comments && (
-                      <p className="mt-1 text-xs text-red-600">{errors.comments.message}</p>
+                      <p id="c-msg-error" role="alert" className="mt-1 text-xs text-red-600">
+                        {errors.comments.message}
+                      </p>
                     )}
                   </div>
+
+                  {errorFallback && (
+                    <div
+                      role="alert"
+                      className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-slate-800"
+                    >
+                      <p className="font-medium text-navy-900">
+                        Online message delivery is temporarily unavailable. Open an email draft or
+                        reach us directly:
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Button href={errorFallback.mailtoUrl} variant="primary" size="sm">
+                          Open email draft
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                        {primaryPhone && (
+                          <a
+                            href={primaryPhone.href}
+                            className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
+                          >
+                            <Phone className="h-3 w-3" />
+                            {primaryPhone.label}
+                          </a>
+                        )}
+                        <a
+                          href={`mailto:${company.headOffice.salesEmail}`}
+                          className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
+                        >
+                          <Mail className="h-3 w-3" />
+                          {company.headOffice.salesEmail}
+                        </a>
+                      </div>
+                    </div>
+                  )}
 
                   <Button
                     type="submit"

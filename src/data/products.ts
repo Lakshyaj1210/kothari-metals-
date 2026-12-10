@@ -5,6 +5,14 @@ export interface ProductSpec {
   value: string;
 }
 
+export interface ProductImageCredit {
+  author: string;
+  source: string;
+  url: string;
+  license: string;
+  licenseUrl: string;
+}
+
 export interface Product {
   slug: string;
   name: string;
@@ -14,6 +22,7 @@ export interface Product {
   heroCarousel?: boolean;
   image: string;
   imageIsIllustrative?: boolean;
+  imageCredit?: ProductImageCredit;
   shortDescription: string;
   variants?: string[];
   specs: ProductSpec[] | null;
@@ -259,6 +268,13 @@ export const products: Product[] = [
     category: 'Pure Metals',
     featured: false,
     image: '/images/product-arsenic.jpg',
+    imageCredit: {
+      author: 'Koreller',
+      source: 'Wikimedia Commons',
+      url: 'https://commons.wikimedia.org/wiki/File:Mus%C3%A9um_de_Nantes_-_491_-_Arsenic_(Allemont,_Is%C3%A8re).jpg',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    },
     shortDescription:
       'Metallurgical-grade arsenic (As) for lead battery-grid hardening, copper-brass alloying, and electronic compounds.',
     // TODO: Confirm specs
@@ -276,6 +292,13 @@ export const products: Product[] = [
     category: 'Pure Metals',
     featured: false,
     image: '/images/product-misch-metal.jpg',
+    imageCredit: {
+      author: 'Spypredator',
+      source: 'Wikimedia Commons',
+      url: 'https://commons.wikimedia.org/wiki/File:Mischmetal.JPG',
+      license: 'CC BY-SA 3.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    },
     shortDescription:
       'Rare-earth misch metal alloy for cast iron nodulisation, magnesium and aluminium alloying, and ignition flints.',
     // TODO: Confirm specs
@@ -358,6 +381,13 @@ export const products: Product[] = [
     featured: false,
     image: '/images/product-ferro-niobium.jpg',
     imageIsIllustrative: true,
+    imageCredit: {
+      author: 'Dnn87',
+      source: 'Wikimedia Commons',
+      url: 'https://commons.wikimedia.org/wiki/File:Nb-Niobium.JPG',
+      license: 'CC BY 3.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+    },
     shortDescription:
       'Microalloying ferro niobium alloy supplied for HSLA, pipeline-grade, stainless, and superalloy steelmaking.',
     // TODO: Confirm specs
