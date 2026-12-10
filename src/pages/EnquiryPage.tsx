@@ -9,7 +9,6 @@ import { products, onRequestProducts } from '../data/products';
 import { submitEnquiry } from '../services/enquiryService';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
-import { Reveal } from '../components/Reveal';
 import { Button } from '../components/Button';
 
 const enquirySchema = z.object({
@@ -100,23 +99,36 @@ export default function EnquiryPage() {
     <>
       <SeoHead
         title="Request a Quote"
-        description="Submit a commercial enquiry for non-ferrous metals, ferro alloys, or minerals from Kothari Metals Limited."
+        description="Submit a commercial enquiry for non-ferrous metals or ferro alloys from Kothari Metals Limited."
         path="/enquiry"
       />
 
       <Section variant="dark" className="!py-16 md:!py-20">
-        <Reveal>
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+        <div className="rise-wrap">
+          <span
+            style={{ '--i': 0 } as React.CSSProperties}
+            className="rise block text-xs font-bold uppercase tracking-widest text-amber-400"
+          >
             Commercial Enquiry
           </span>
-          <h1 className="mt-3 font-heading text-4xl font-bold text-white sm:text-5xl">
+        </div>
+        <div className="rise-wrap mt-3">
+          <h1
+            style={{ '--i': 1 } as React.CSSProperties}
+            className="rise font-heading text-4xl font-bold text-white sm:text-5xl"
+          >
             Request a Quote
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-slate-300">
+        </div>
+        <div className="rise-wrap mt-3">
+          <p
+            style={{ '--i': 2 } as React.CSSProperties}
+            className="rise max-w-2xl text-base text-slate-300"
+          >
             Specify your required metal, grade, tonnage, and delivery destination. Our sales team
             will respond promptly.
           </p>
-        </Reveal>
+        </div>
       </Section>
 
       <Section variant="light">

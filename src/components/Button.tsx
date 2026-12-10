@@ -1,6 +1,7 @@
-import { ReactNode, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ReactNode, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { isFinePointer } from '../lib/motion';
+import { TransitionLink } from './TransitionLink';
 
 interface ButtonProps {
   children: ReactNode;
@@ -30,8 +31,14 @@ export function Button({
   download,
 }: ButtonProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const rafRef = useRef(0);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   const variantClasses = {
     primary:
@@ -40,7 +47,7 @@ export function Button({
     outline:
       'border border-slate-300 bg-white text-navy-900 font-semibold hover:border-navy-900 hover:bg-slate-100',
     'outline-light':
-      'border border-white/30 bg-white/10 text-white font-semibold backdrop-blur-sm hover:bg-white/20',
+      'border border-white/25 bg-white/10 text-white font-semibold hover:bg-white/20',
     ghost: 'text-navy-900 font-medium hover:bg-slate-200/60',
   }[variant];
 
@@ -50,26 +57,31 @@ export function Button({
     lg: 'px-7 py-3.5 text-base rounded-2xl',
   }[size];
 
-  const baseClasses = `inline-flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses} ${sizeClasses} ${className}`;
+  const baseClasses = `inline-flex items-center justify-center gap-2 transition-[background-color,border-color,color] duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses} ${sizeClasses} ${className}`;
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!magnetic || reduceMotion || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left - rect.width / 2) * 0.16;
-    const y = (e.clientY - rect.top - rect.height / 2) * 0.16;
-    setOffset({ x, y });
+    if (!magnetic || reduceMotion || !isFinePointer() || !ref.current) return;
+    const el = ref.current;
+    const rect = el.getBoundingClientRect();
+    const x = Math.round((e.clientX - rect.left - rect.width / 2) * 0.14);
+    const y = Math.round((e.clientY - rect.top - rect.height / 2) * 0.14);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    });
   };
 
   const handleMouseLeave = () => {
-    if (offset.x !== 0 || offset.y !== 0) {
-      setOffset({ x: 0, y: 0 });
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (ref.current) {
+      ref.current.style.transform = 'translate3d(0px, 0px, 0)';
     }
   };
 
-  const innerStyle =
+  const wrapperClass =
     magnetic && !reduceMotion
-      ? { transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`, transition: 'transform 0.18s ease-out' }
-      : undefined;
+      ? 'inline-flex transition-transform duration-200 ease-out'
+      : 'inline-flex';
 
   if (to) {
     return (
@@ -77,12 +89,11 @@ export function Button({
         ref={ref}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        style={innerStyle}
-        className="inline-flex"
+        className={wrapperClass}
       >
-        <Link to={to} className={baseClasses}>
+        <TransitionLink to={to} onClick={onClick} className={baseClasses}>
           {children}
-        </Link>
+        </TransitionLink>
       </span>
     );
   }
@@ -93,10 +104,9 @@ export function Button({
         ref={ref}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        style={innerStyle}
-        className="inline-flex"
+        className={wrapperClass}
       >
-        <a href={href} className={baseClasses} download={download}>
+        <a href={href} onClick={onClick} className={baseClasses} download={download}>
           {children}
         </a>
       </span>
@@ -108,8 +118,7 @@ export function Button({
       ref={ref}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={innerStyle}
-      className="inline-flex"
+      className={wrapperClass}
     >
       <button type={type} onClick={onClick} disabled={disabled} className={baseClasses}>
         {children}

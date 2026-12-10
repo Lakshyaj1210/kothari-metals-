@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { branches, Branch } from '../data/branches';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
-import { Reveal } from '../components/Reveal';
 import { IndiaMap } from '../components/IndiaMap';
 import { BranchCard } from '../components/BranchCard';
 
@@ -18,18 +17,31 @@ export default function PresencePage() {
       />
 
       <Section variant="dark" className="!py-16 md:!py-20">
-        <Reveal>
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+        <div className="rise-wrap">
+          <span
+            style={{ '--i': 0 } as React.CSSProperties}
+            className="rise block text-xs font-bold uppercase tracking-widest text-amber-400"
+          >
             Distribution Network
           </span>
-          <h1 className="mt-3 font-heading text-4xl font-bold text-white sm:text-5xl">
+        </div>
+        <div className="rise-wrap mt-3">
+          <h1
+            style={{ '--i': 1 } as React.CSSProperties}
+            className="rise font-heading text-4xl font-bold text-white sm:text-5xl"
+          >
             Pan-India Presence
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-slate-300">
-            Strategically positioned warehouses and regional sales offices across India’s major
-            ports and industrial corridors.
+        </div>
+        <div className="rise-wrap mt-3">
+          <p
+            style={{ '--i': 2 } as React.CSSProperties}
+            className="rise max-w-2xl text-base text-slate-300"
+          >
+            Strategically positioned regional sales offices across India’s major ports and
+            industrial corridors.
           </p>
-        </Reveal>
+        </div>
       </Section>
 
       <Section variant="light">
@@ -57,7 +69,7 @@ export default function PresencePage() {
 
         <div className="mt-14">
           <h2 className="font-heading text-2xl font-bold text-navy-900">
-            All Offices &amp; Warehouses
+            All Offices
           </h2>
           <div className="mt-6 grid gap-6 md:grid-cols-2">
             {branches.map((branch) => (

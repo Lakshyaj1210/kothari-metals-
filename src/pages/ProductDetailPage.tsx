@@ -1,10 +1,11 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { products } from '../data/products';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
 import { SafeImage } from '../components/SafeImage';
 import { Button } from '../components/Button';
+import { TransitionLink } from '../components/TransitionLink';
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -37,28 +38,34 @@ export default function ProductDetailPage() {
       />
 
       <Section variant="light" className="!py-12 md:!py-16">
-        <Link
+        <TransitionLink
           to="/products"
           className="inline-flex items-center gap-2 text-sm font-semibold text-navy-900 hover:text-amber-600"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to All Products
-        </Link>
+        </TransitionLink>
 
         <div className="mt-6 grid gap-10 lg:grid-cols-12">
-          {/* Image */}
+          {/* Image (shared-element morph target: product-hero) */}
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[var(--shadow-card)]">
               <SafeImage
                 src={product.image}
                 alt={product.name}
                 fallbackLabel={product.name}
-                width={800}
-                height={530}
+                symbol={product.symbol}
+                categoryLabel={product.category}
+                width={1600}
+                height={1000}
                 priority
-                className="aspect-[4/3] w-full object-cover"
+                style={{ viewTransitionName: 'product-hero' }}
+                className="aspect-[16/10] w-full object-cover"
               />
             </div>
+            {product.imageIsIllustrative && (
+              <p className="mt-2 text-center text-xs text-slate-500">Representative image</p>
+            )}
           </div>
 
           {/* Info & Specs */}
@@ -66,12 +73,22 @@ export default function ProductDetailPage() {
             <span className="inline-block rounded-full bg-navy-900 px-3.5 py-1 text-xs font-semibold text-amber-400">
               {product.category}
             </span>
-            <h1 className="mt-3 font-heading text-3xl font-bold text-navy-900 sm:text-4xl">
-              {product.name}
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-slate-700">
-              {product.shortDescription}
-            </p>
+            <div className="rise-wrap mt-3">
+              <h1
+                style={{ '--i': 0 } as React.CSSProperties}
+                className="rise font-heading text-3xl font-bold text-navy-900 sm:text-4xl"
+              >
+                {product.name}
+              </h1>
+            </div>
+            <div className="rise-wrap mt-4">
+              <p
+                style={{ '--i': 1 } as React.CSSProperties}
+                className="rise text-base leading-relaxed text-slate-700"
+              >
+                {product.shortDescription}
+              </p>
+            </div>
 
             {/* Variants / Grades */}
             {product.variants && product.variants.length > 0 && (

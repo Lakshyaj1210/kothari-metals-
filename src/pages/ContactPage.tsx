@@ -8,9 +8,9 @@ import { company } from '../data/company';
 import { submitEnquiry } from '../services/enquiryService';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
-import { Reveal } from '../components/Reveal';
 import { BranchCard } from '../components/BranchCard';
 import { Button } from '../components/Button';
+import { TransitionLink } from '../components/TransitionLink';
 
 const contactSchema = z.object({
   fullName: z.string().min(2, 'Please enter your name'),
@@ -67,37 +67,45 @@ export default function ContactPage() {
       />
 
       <Section variant="dark" className="!py-16 md:!py-20">
-        <Reveal>
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+        <div className="rise-wrap">
+          <span
+            style={{ '--i': 0 } as React.CSSProperties}
+            className="rise block text-xs font-bold uppercase tracking-widest text-amber-400"
+          >
             Get In Touch
           </span>
-          <h1 className="mt-3 font-heading text-4xl font-bold text-white sm:text-5xl">
+        </div>
+        <div className="rise-wrap mt-3">
+          <h1
+            style={{ '--i': 1 } as React.CSSProperties}
+            className="rise font-heading text-4xl font-bold text-white sm:text-5xl"
+          >
             Contact Kothari Metals Limited
           </h1>
-          <div className="mt-6 flex flex-wrap gap-6 text-sm text-slate-300">
-            <a
-              href={`tel:${company.headOffice.phones[0]!.replace(/[^+\d]/g, '')}`}
-              className="inline-flex items-center gap-2 hover:text-amber-400"
-            >
-              <Phone className="h-4 w-4 text-amber-400" />
-              {company.headOffice.phones[0]}
-            </a>
-            <a
-              href={`mailto:${company.headOffice.salesEmail}`}
-              className="inline-flex items-center gap-2 hover:text-amber-400"
-            >
-              <Mail className="h-4 w-4 text-amber-400" />
-              Sales: {company.headOffice.salesEmail}
-            </a>
-            <a
-              href={`mailto:${company.headOffice.hrEmail}`}
-              className="inline-flex items-center gap-2 hover:text-amber-400"
-            >
-              <Mail className="h-4 w-4 text-amber-400" />
-              HR: {company.headOffice.hrEmail}
-            </a>
-          </div>
-        </Reveal>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-6 text-sm text-slate-300">
+          <a
+            href={`tel:${company.headOffice.phones[0]!.replace(/[^+\d]/g, '')}`}
+            className="inline-flex items-center gap-2 hover:text-amber-400"
+          >
+            <Phone className="h-4 w-4 text-amber-400" />
+            {company.headOffice.phones[0]}
+          </a>
+          <a
+            href={`mailto:${company.headOffice.salesEmail}`}
+            className="inline-flex items-center gap-2 hover:text-amber-400"
+          >
+            <Mail className="h-4 w-4 text-amber-400" />
+            Sales: {company.headOffice.salesEmail}
+          </a>
+          <a
+            href={`mailto:${company.headOffice.hrEmail}`}
+            className="inline-flex items-center gap-2 hover:text-amber-400"
+          >
+            <Mail className="h-4 w-4 text-amber-400" />
+            HR: {company.headOffice.hrEmail}
+          </a>
+        </div>
       </Section>
 
       <Section variant="light">
@@ -145,9 +153,9 @@ export default function ContactPage() {
               <h2 className="font-heading text-2xl font-bold text-navy-900">Send a Message</h2>
               <p className="mt-1 text-sm text-slate-600">
                 For product quotes, you can also use our{' '}
-                <a href="/enquiry" className="font-semibold text-amber-600 underline">
+                <TransitionLink to="/enquiry" className="font-semibold text-amber-600 underline">
                   dedicated Enquiry form
-                </a>
+                </TransitionLink>
                 .
               </p>
 

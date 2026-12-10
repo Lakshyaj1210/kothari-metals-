@@ -34,7 +34,7 @@ export const industries: Industry[] = [
   {
     id: 'steel',
     name: 'Steel Manufacturers',
-    shortDesc: 'Deoxidizers, ferro alloys, and fluxes for carbon and alloy steelmaking.',
+    shortDesc: 'Deoxidizers and ferro alloys for carbon and alloy steelmaking.',
     iconName: 'Flame',
   },
   {
@@ -62,7 +62,7 @@ export const majorConsumers: MajorConsumer[] = [
     id: 'foundries',
     name: 'Foundries, Stainless & Alloy Steel',
     image: '/images/consumer-foundries.jpg',
-    caption: 'Ferro silicon magnesium, calcium silicide, and primary nickel for precision melts.',
+    caption: 'Calcium silicide, ferro silicon, and primary nickel for precision melts.',
   },
   {
     id: 'auto',

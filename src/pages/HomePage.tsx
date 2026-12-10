@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Car,
@@ -8,19 +7,17 @@ import {
   Flame,
   Layers,
   Shield,
-  Ship,
-  Warehouse,
 } from 'lucide-react';
 import { company } from '../data/company';
-import { featuredProducts } from '../data/products';
 import { industries } from '../data/industries';
 import { SeoHead } from '../components/SeoHead';
 import { Section } from '../components/Section';
 import { Reveal } from '../components/Reveal';
+import { AnimatedHeading } from '../components/AnimatedHeading';
 import { Button } from '../components/Button';
-import { HeroCarousel } from '../components/HeroCarousel';
+import { HeroSection } from '../components/HeroSection';
+import { HelixShowcase } from '../components/HelixShowcase';
 import { StatCounter } from '../components/StatCounter';
-import { ProductCard } from '../components/ProductCard';
 import { Marquee } from '../components/Marquee';
 import { SafeImage } from '../components/SafeImage';
 
@@ -34,8 +31,6 @@ const iconMap = {
 };
 
 export default function HomePage() {
-  const reduceMotion = useReducedMotion();
-
   return (
     <>
       <SeoHead
@@ -45,80 +40,15 @@ export default function HomePage() {
         includeOrgSchema
       />
 
-      {/* 1. Hero Section */}
-      <section className="relative -mt-18 overflow-hidden bg-metallic-navy pb-20 pt-28 text-white md:pb-28 md:pt-36">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
-        />
+      {/* 1. Cinematic Hero Section */}
+      <HeroSection />
 
-        <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-7">
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-            >
-              <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-amber-400">
-                Established {company.foundedYear} · Kolkata &amp; Pan-India
-              </span>
-            </motion.div>
-
-            <motion.h1
-              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.08 }}
-              className="mt-6 font-heading text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl"
-            >
-              {company.tagline.split(' ').slice(0, -1).join(' ')}{' '}
-              <span className="text-amber-400">
-                {company.tagline.split(' ').slice(-1)[0]}
-              </span>
-            </motion.h1>
-
-            <motion.p
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.16 }}
-              className="mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg"
-            >
-              {company.heroSubline}
-            </motion.p>
-
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.24 }}
-              className="mt-8 flex flex-wrap gap-4"
-            >
-              <Button to="/products" variant="primary" size="lg" magnetic>
-                Explore Products
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <Button to="/enquiry" variant="outline-light" size="lg" magnetic>
-                Request a Quote
-              </Button>
-            </motion.div>
-          </div>
-
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.15 }}
-            className="lg:col-span-5"
-          >
-            <HeroCarousel />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 2. Stats Strip */}
-      <Section variant="dark" className="border-t border-white/10 !py-12">
+      {/* 2. Stats Strip (slides cleanly over hero) */}
+      <Section
+        id="stats-strip"
+        variant="dark"
+        className="relative z-10 border-t border-white/10 !py-12 shadow-[0_-24px_60px_rgba(4,10,22,0.55)]"
+      >
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {company.stats.map((stat) => (
             <StatCounter
@@ -128,38 +58,14 @@ export default function HomePage() {
               suffix={stat.suffix}
               label={stat.label}
               detail={stat.detail}
+              useGrouping={stat.useGrouping}
             />
           ))}
         </div>
       </Section>
 
-      {/* 3. Featured Products Grid */}
-      <Section variant="light">
-        <Reveal>
-          <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-                Core Portfolio
-              </span>
-              <h2 className="mt-2 font-heading text-3xl font-bold text-navy-900 sm:text-4xl">
-                Featured Metals &amp; Alloys
-              </h2>
-            </div>
-            <Button to="/products" variant="outline" size="md">
-              View All 19+ Products
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </Reveal>
-
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredProducts.map((product, idx) => (
-            <Reveal key={product.slug} delay={idx * 0.05}>
-              <ProductCard product={product} />
-            </Reveal>
-          ))}
-        </div>
-      </Section>
+      {/* 3. 3D Spiral / Helix Product Showcase */}
+      <HelixShowcase />
 
       {/* 4. Creating Value for Our Customer */}
       <Section variant="dark">
@@ -168,9 +74,12 @@ export default function HomePage() {
             <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
               Our Economic Role
             </span>
-            <h2 className="mt-3 font-heading text-3xl font-bold text-white sm:text-4xl">
-              {company.valuePropositionTitle}
-            </h2>
+            <AnimatedHeading
+              as="h2"
+              mode="split"
+              text={company.valuePropositionTitle}
+              className="mt-3 font-heading text-3xl font-bold text-white sm:text-4xl"
+            />
             <p className="mt-5 text-lg leading-relaxed text-slate-300">
               {company.valuePropositionText}
             </p>
@@ -211,9 +120,12 @@ export default function HomePage() {
             <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
               Sectors We Power
             </span>
-            <h2 className="mt-2 font-heading text-3xl font-bold text-navy-900 sm:text-4xl">
-              Industries Served
-            </h2>
+            <AnimatedHeading
+              as="h2"
+              mode="split"
+              text="Industries Served"
+              className="mt-2 font-heading text-3xl font-bold text-navy-900 sm:text-4xl"
+            />
             <p className="mt-3 text-base text-slate-600">
               Supplying high-grade raw materials to India’s core manufacturing, metallurgical, and
               engineering enterprises.
@@ -243,64 +155,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* 6. Infrastructure & Logistics Highlight */}
-      <Section variant="white" className="border-y border-slate-200">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <Reveal className="lg:col-span-6">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Infrastructure &amp; Logistics
-            </span>
-            <h2 className="mt-2 font-heading text-3xl font-bold text-navy-900 sm:text-4xl">
-              Port-Proximate Warehousing Across India
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-600">
-              Strategic warehousing near eastern and western maritime gateways enables faster
-              customs clearance, buffer stock reliability, and responsive pan-India dispatch.
-            </p>
-            <div className="mt-6">
-              <Button to="/presence" variant="secondary" size="md">
-                Explore All 7 Locations
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </Reveal>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:col-span-6">
-            <Reveal delay={0.08}>
-              <div className="h-full rounded-2xl border border-slate-200 bg-surface-light p-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-amber-400">
-                  <Ship className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 font-heading text-lg font-bold text-navy-900">
-                  Kolkata — Calcutta Port Hub
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  ~35,000 sq ft warehouse with 1,200–1,500 MT capacity at 9 Transport Road, Kolkata
-                  700088, close to Calcutta Port.
-                </p>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.14}>
-              <div className="h-full rounded-2xl border border-slate-200 bg-surface-light p-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-amber-400">
-                  <Warehouse className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 font-heading text-lg font-bold text-navy-900">
-                  Mumbai — Nhava Sheva Belt
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  ~25,000 sq ft facility in Taloja MIDC (est. 12 Nov 2011) with office and twin
-                  warehouses near Nhava Sheva Port.
-                </p>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </Section>
-
-      {/* 7. Trusted by Banking Partners Marquee */}
-      <Section variant="white" className="!py-14">
+      {/* 6. Trusted by Banking Partners Marquee */}
+      <Section variant="white" className="border-t border-slate-200 !py-14">
         <Reveal>
           <p className="text-center text-xs font-bold uppercase tracking-widest text-slate-500">
             Trusted by Leading Banking Partners

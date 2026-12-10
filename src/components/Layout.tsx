@@ -1,11 +1,20 @@
-import { ReactNode, useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { motion, useScroll, useReducedMotion, AnimatePresence } from 'framer-motion';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
 import Lenis from 'lenis';
 import { Menu, X, Phone, Mail, MapPin, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { company } from '../data/company';
+import {
+  getLenisInstance,
+  loadGsap,
+  refreshScrollTriggerOnce,
+  setLenisInstance,
+} from '../lib/gsap';
+import { skipActiveViewTransition } from '../lib/transition';
 import { SafeImage } from './SafeImage';
 import { Button } from './Button';
+import { CustomCursor } from './CustomCursor';
+import { TransitionLink } from './TransitionLink';
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -29,34 +38,114 @@ export function Layout({ children }: { children: ReactNode }) {
     }
   });
   const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const prevPathRef = useRef(pathname);
 
+  // Close mobile menu and handle Back/Forward scroll reset cleanly
   useEffect(() => {
     setMobileOpen(false);
-    window.scrollTo(0, 0);
+    if (prevPathRef.current !== pathname) {
+      prevPathRef.current = pathname;
+      getLenisInstance()?.scrollTo(0, { immediate: true, force: true });
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => refreshScrollTriggerOnce());
+    }
   }, [pathname]);
 
+  // Cancel any in-flight View Transition immediately on browser Back/Forward (popstate)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const onPopState = () => skipActiveViewTransition();
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Refresh ScrollTrigger once after fonts settle on initial mount
   useEffect(() => {
-    if (reduceMotion) return;
-    const lenis = new Lenis({
-      duration: 1.05,
-      smoothWheel: true,
+    let active = true;
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    void fontsReady.then(() => {
+      if (active) refreshScrollTriggerOnce();
     });
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
     return () => {
-      cancelAnimationFrame(rafId);
+      active = false;
+    };
+  }, []);
+
+  // Single scroll clock: Lenis (autoRaf: false) driven exclusively by gsap.ticker
+  useEffect(() => {
+    const updateProgressBar = (scrollY: number) => {
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const maxScroll = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1,
+      );
+      const ratio = Math.min(Math.max(scrollY / maxScroll, 0), 1);
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+
+    if (reduceMotion) {
+      setLenisInstance(null);
+      const onNativeScroll = () => {
+        const y = window.scrollY;
+        setScrolled((prev) => (prev === (y > 24) ? prev : y > 24));
+        updateProgressBar(y);
+      };
+      onNativeScroll();
+      window.addEventListener('scroll', onNativeScroll, { passive: true });
+      return () => window.removeEventListener('scroll', onNativeScroll);
+    }
+
+    let active = true;
+    const lenis = new Lenis({
+      duration: 1.0,
+      smoothWheel: true,
+      autoRaf: false,
+    });
+    setLenisInstance(lenis);
+
+    let tickerCleanup: (() => void) | null = null;
+    let bootRaf = 0;
+
+    const bootLoop = (t: number) => {
+      if (!active || tickerCleanup) return;
+      lenis.raf(t);
+      bootRaf = requestAnimationFrame(bootLoop);
+    };
+    bootRaf = requestAnimationFrame(bootLoop);
+
+    const onLenisBase = ({ scroll }: { scroll: number }) => {
+      const nextScrolled = scroll > 24;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+      updateProgressBar(scroll);
+    };
+    lenis.on('scroll', onLenisBase);
+
+    void loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (!active) return;
+      cancelAnimationFrame(bootRaf);
+
+      const onLenisScroll = () => ScrollTrigger.update();
+      lenis.on('scroll', onLenisScroll);
+
+      const tick = (time: number) => {
+        lenis.raf(time * 1000);
+      };
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+
+      tickerCleanup = () => {
+        lenis.off('scroll', onLenisScroll);
+        gsap.ticker.remove(tick);
+      };
+    });
+
+    return () => {
+      active = false;
+      cancelAnimationFrame(bootRaf);
+      lenis.off('scroll', onLenisBase);
+      tickerCleanup?.();
+      setLenisInstance(null);
       lenis.destroy();
     };
   }, [reduceMotion]);
@@ -74,6 +163,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <CustomCursor />
+
       {/* Skip link for keyboard accessibility */}
       <a
         href="#main-content"
@@ -82,22 +173,27 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Scroll progress bar */}
-      <motion.div
-        style={{ scaleX: scrollYProgress, transformOrigin: '0%' }}
-        className="fixed inset-x-0 top-0 z-[60] h-0.5 bg-amber-500"
+      {/* Scroll progress bar (pure transform) */}
+      <div
+        ref={progressBarRef}
+        aria-hidden="true"
+        className="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-amber-500"
+        style={{ transform: 'scaleX(0)' }}
       />
 
-      {/* Sticky Glass Navbar */}
+      {/* Sticky Header: view-transition-name placed on inner bar so fixed mobile drawer is never trapped */}
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-200 ${
           isHomeTop
-            ? 'border-b border-white/10 bg-navy-950/35 backdrop-blur-md'
-            : 'border-b border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-md'
+            ? 'border-b border-white/10 bg-navy-950/90'
+            : 'border-b border-slate-200/90 bg-white/96 shadow-sm'
         }`}
       >
-        <div className="mx-auto flex h-18 max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3">
+        <div
+          style={{ viewTransitionName: 'site-nav' }}
+          className="mx-auto flex h-18 max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8"
+        >
+          <TransitionLink to="/" className="flex items-center gap-3">
             <SafeImage
               src={company.logo}
               alt={`${company.name} Logo`}
@@ -122,17 +218,19 @@ export function Layout({ children }: { children: ReactNode }) {
                 {company.tagline}
               </span>
             </div>
-          </Link>
+          </TransitionLink>
 
           {/* Desktop Navigation */}
           <nav aria-label="Primary Navigation" className="hidden items-center gap-1 lg:flex">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.to === '/'}
-                className={({ isActive }) =>
-                  `relative px-3.5 py-2 text-sm font-medium transition-colors ${
+            {navLinks.map((link) => {
+              const isActive =
+                link.to === '/' ? pathname === '/' : pathname.startsWith(link.to);
+              return (
+                <TransitionLink
+                  key={link.to}
+                  to={link.to}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative px-3.5 py-2 text-sm font-medium transition-colors duration-150 ${
                     isHomeTop
                       ? isActive
                         ? 'text-amber-400'
@@ -140,22 +238,15 @@ export function Layout({ children }: { children: ReactNode }) {
                       : isActive
                         ? 'text-navy-900 font-semibold'
                         : 'text-slate-600 hover:text-navy-900'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {link.label}
-                    {isActive && (
-                      <motion.span
-                        layoutId="nav-underline"
-                        className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-amber-500"
-                      />
-                    )}
-                  </>
-                )}
-              </NavLink>
-            ))}
+                  }`}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-amber-500" />
+                  )}
+                </TransitionLink>
+              );
+            })}
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
@@ -178,57 +269,56 @@ export function Layout({ children }: { children: ReactNode }) {
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+      </header>
 
-        {/* Mobile Drawer */}
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
-              className="overflow-hidden border-t border-slate-200 bg-white lg:hidden"
-            >
-              <nav aria-label="Mobile Navigation" className="flex flex-col space-y-1 p-4">
-                {navLinks.map((link) => (
-                  <NavLink
+      {/* Full-screen Mobile Drawer (sibling of header so site-nav never creates a containing block) */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 bottom-0 top-18 z-50 overflow-y-auto border-t border-slate-200 bg-white lg:hidden"
+          >
+            <nav aria-label="Mobile Navigation" className="flex flex-col space-y-1 p-4">
+              {navLinks.map((link) => {
+                const isActive =
+                  link.to === '/' ? pathname === '/' : pathname.startsWith(link.to);
+                return (
+                  <TransitionLink
                     key={link.to}
                     to={link.to}
-                    end={link.to === '/'}
-                    className={({ isActive }) =>
-                      `rounded-xl px-4 py-2.5 text-sm font-medium ${
-                        isActive
-                          ? 'bg-navy-900 text-amber-400'
-                          : 'text-slate-700 hover:bg-slate-100'
-                      }`
-                    }
+                    onClick={() => setMobileOpen(false)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`rounded-xl px-4 py-3 text-base font-medium ${
+                      isActive
+                        ? 'bg-navy-900 text-amber-400'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
                   >
                     {link.label}
-                  </NavLink>
-                ))}
-                <div className="pt-2">
-                  <Button to="/enquiry" variant="primary" className="w-full">
-                    Get a Quote
-                  </Button>
-                </div>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
+                  </TransitionLink>
+                );
+              })}
+              <div className="pt-3">
+                <Button
+                  to="/enquiry"
+                  variant="primary"
+                  className="w-full"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Get a Quote
+                </Button>
+              </div>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <main id="main-content" className="flex-1 pt-18">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={pathname}
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.25 }}
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        {children}
       </main>
 
       {/* Rich Footer */}
@@ -266,29 +356,29 @@ export function Layout({ children }: { children: ReactNode }) {
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
                 <li>
-                  <Link to="/about" className="hover:text-amber-400">
+                  <TransitionLink to="/about" className="link-sweep hover:text-amber-400">
                     About Us
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <Link to="/leadership" className="hover:text-amber-400">
+                  <TransitionLink to="/leadership" className="link-sweep hover:text-amber-400">
                     Leadership
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <Link to="/products" className="hover:text-amber-400">
+                  <TransitionLink to="/products" className="link-sweep hover:text-amber-400">
                     Products Portfolio
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <Link to="/presence" className="hover:text-amber-400">
+                  <TransitionLink to="/presence" className="link-sweep hover:text-amber-400">
                     Pan-India Presence
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <Link to="/career" className="hover:text-amber-400">
+                  <TransitionLink to="/career" className="link-sweep hover:text-amber-400">
                     Careers
-                  </Link>
+                  </TransitionLink>
                 </li>
               </ul>
             </div>
@@ -300,29 +390,29 @@ export function Layout({ children }: { children: ReactNode }) {
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
                 <li>
-                  <Link to="/enquiry" className="hover:text-amber-400">
+                  <TransitionLink to="/enquiry" className="link-sweep hover:text-amber-400">
                     Request a Quote
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <Link to="/contact" className="hover:text-amber-400">
+                  <TransitionLink to="/contact" className="link-sweep hover:text-amber-400">
                     Branch Contacts
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <a href={company.csrPolicyUrl} download className="hover:text-amber-400">
+                  <a href={company.csrPolicyUrl} download className="link-sweep hover:text-amber-400">
                     CSR Policy (PDF)
                   </a>
                 </li>
                 <li>
-                  <Link to="/privacy" className="hover:text-amber-400">
+                  <TransitionLink to="/privacy" className="link-sweep hover:text-amber-400">
                     Privacy Policy
-                  </Link>
+                  </TransitionLink>
                 </li>
                 <li>
-                  <Link to="/terms" className="hover:text-amber-400">
+                  <TransitionLink to="/terms" className="link-sweep hover:text-amber-400">
                     Terms of Use
-                  </Link>
+                  </TransitionLink>
                 </li>
               </ul>
             </div>
@@ -386,9 +476,9 @@ export function Layout({ children }: { children: ReactNode }) {
           <p className="text-xs leading-relaxed text-slate-600">
             We use essential cookies to ensure smooth navigation and remember your preferences. Read
             our{' '}
-            <Link to="/privacy" className="font-semibold text-navy-900 underline">
+            <TransitionLink to="/privacy" className="font-semibold text-navy-900 underline">
               Privacy Policy
-            </Link>
+            </TransitionLink>
             .
           </p>
           <div className="mt-3 flex justify-end">

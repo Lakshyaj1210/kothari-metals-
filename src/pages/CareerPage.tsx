@@ -36,18 +36,31 @@ export default function CareerPage() {
       />
 
       <Section variant="dark" className="!py-16 md:!py-20">
-        <Reveal>
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+        <div className="rise-wrap">
+          <span
+            style={{ '--i': 0 } as React.CSSProperties}
+            className="rise block text-xs font-bold uppercase tracking-widest text-amber-400"
+          >
             Join Our Team
           </span>
-          <h1 className="mt-3 font-heading text-4xl font-bold text-white sm:text-5xl">
+        </div>
+        <div className="rise-wrap mt-3">
+          <h1
+            style={{ '--i': 1 } as React.CSSProperties}
+            className="rise font-heading text-4xl font-bold text-white sm:text-5xl"
+          >
             Careers at Kothari Metals
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300">
+        </div>
+        <div className="rise-wrap mt-4">
+          <p
+            style={{ '--i': 2 } as React.CSSProperties}
+            className="rise max-w-2xl text-base leading-relaxed text-slate-300"
+          >
             Kothari Metals offers growth-oriented careers in commodity trading, B2B sales,
             logistics, finance, and operations across our Kolkata Head Office and regional branches.
           </p>
-        </Reveal>
+        </div>
       </Section>
 
       {/* Why Work With Us */}

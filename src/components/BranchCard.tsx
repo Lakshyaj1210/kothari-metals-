@@ -1,4 +1,4 @@
-import { Building2, Mail, MapPin as MapPinIcon, Phone, User, Warehouse } from 'lucide-react';
+import { Building2, Mail, MapPin as MapPinIcon, Phone, User } from 'lucide-react';
 import { Branch } from '../data/branches';
 
 interface BranchCardProps {
@@ -57,17 +57,17 @@ export function BranchCard({ branch, active = false, onSelect }: BranchCardProps
           <span>{branch.address}</span>
         </div>
 
-        {branch.warehouseInfo && (
-          <div className="flex items-start gap-2.5 rounded-xl bg-surface-light p-3 text-xs text-slate-700">
-            <Warehouse className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <span>{branch.warehouseInfo}</span>
-          </div>
-        )}
-
-        {branch.contactPerson && (
-          <div className="flex items-center gap-2.5">
-            <User className="h-4 w-4 shrink-0 text-navy-900" />
-            <span className="font-medium text-navy-900">{branch.contactPerson}</span>
+        {branch.contactPersons && branch.contactPersons.length > 0 && (
+          <div className="flex items-start gap-2.5">
+            <User className="mt-0.5 h-4 w-4 shrink-0 text-navy-900" />
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {branch.contactPersons.length > 1 ? 'Contact Persons' : 'Contact Person'}:{' '}
+              </span>
+              <span className="font-medium text-navy-900">
+                {branch.contactPersons.join(', ')}
+              </span>
+            </div>
           </div>
         )}
 

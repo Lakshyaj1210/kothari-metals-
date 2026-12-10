@@ -59,6 +59,8 @@ export function SeoHead({
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
 
+      {path === '/' && <link rel="preload" as="image" href="/images/hero-nickel.jpg" />}
+
       {includeOrgSchema && (
         <script type="application/ld+json">{JSON.stringify(orgSchema)}</script>
       )}

@@ -5,7 +5,6 @@ import { Section } from '../components/Section';
 import { Reveal } from '../components/Reveal';
 import { SafeImage } from '../components/SafeImage';
 import { Button } from '../components/Button';
-import { ShieldCheck, Warehouse } from 'lucide-react';
 
 export default function LeadershipPage() {
   return (
@@ -17,17 +16,30 @@ export default function LeadershipPage() {
       />
 
       <Section variant="dark" className="!py-16 md:!py-24">
-        <Reveal>
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+        <div className="rise-wrap">
+          <span
+            style={{ '--i': 0 } as React.CSSProperties}
+            className="rise block text-xs font-bold uppercase tracking-widest text-amber-400"
+          >
             Governance &amp; Stewardship
           </span>
-          <h1 className="mt-3 font-heading text-4xl font-bold text-white sm:text-5xl">
+        </div>
+        <div className="rise-wrap mt-3">
+          <h1
+            style={{ '--i': 1 } as React.CSSProperties}
+            className="rise font-heading text-4xl font-bold text-white sm:text-5xl"
+          >
             Leadership
           </h1>
-          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-300">
+        </div>
+        <div className="rise-wrap mt-4">
+          <p
+            style={{ '--i': 2 } as React.CSSProperties}
+            className="rise max-w-3xl text-lg leading-relaxed text-slate-300"
+          >
             {company.leadership.ownershipStatement}
           </p>
-        </Reveal>
+        </div>
       </Section>
 
       {/* Directors */}
@@ -36,7 +48,7 @@ export default function LeadershipPage() {
           <h2 className="font-heading text-3xl font-bold text-navy-900">Board &amp; Management</h2>
         </Reveal>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-2">
+        <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           {company.leadership.directors.map((director, idx) => (
             <Reveal key={director.id} delay={idx * 0.1}>
               <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[var(--shadow-card)]">
@@ -47,6 +59,7 @@ export default function LeadershipPage() {
                     fallbackLabel={director.name}
                     width={438}
                     height={380}
+                    revealClip
                     className="h-full w-full object-cover object-top"
                   />
                 </div>
@@ -67,44 +80,26 @@ export default function LeadershipPage() {
         </div>
       </Section>
 
-      {/* Invest in Infrastructure & Company Profile */}
+      {/* Company Profile */}
       <Section variant="white" className="border-y border-slate-200">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <Reveal className="lg:col-span-5">
-            <div className="h-full rounded-3xl bg-metallic-navy p-8 text-white">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-navy-950">
-                <Warehouse className="h-5 w-5" />
-              </div>
-              <h2 className="mt-5 font-heading text-2xl font-bold">Invest in Infrastructure</h2>
-              <p className="mt-3 text-base leading-relaxed text-slate-300">
-                {company.leadership.infrastructureStatement}
-              </p>
-              <div className="mt-6 flex items-center gap-2 text-xs font-medium text-amber-400">
-                <ShieldCheck className="h-4 w-4" />
-                Strategic warehousing near Calcutta &amp; Nhava Sheva Ports
-              </div>
-            </div>
-          </Reveal>
-
-          <Reveal delay={0.1} className="lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
-              Company Profile
-            </span>
-            <h2 className="mt-2 font-heading text-3xl font-bold text-navy-900">
-              Supplying Quality Raw Materials Since 1977
-            </h2>
-            <div className="mt-5 space-y-4 text-base leading-relaxed text-slate-700">
-              {company.leadership.companyProfile.map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
-            </div>
-            <div className="mt-7">
-              <Button to="/products" variant="primary" size="md">
-                Explore Product Portfolio
-              </Button>
-            </div>
-          </Reveal>
-        </div>
+        <Reveal className="mx-auto max-w-4xl">
+          <span className="text-xs font-bold uppercase tracking-widest text-amber-600">
+            Company Profile
+          </span>
+          <h2 className="mt-2 font-heading text-3xl font-bold text-navy-900">
+            Supplying Quality Raw Materials Since 1977
+          </h2>
+          <div className="mt-5 space-y-4 text-base leading-relaxed text-slate-700">
+            {company.leadership.companyProfile.map((para, i) => (
+              <p key={i}>{para}</p>
+            ))}
+          </div>
+          <div className="mt-7">
+            <Button to="/products" variant="primary" size="md">
+              Explore Product Portfolio
+            </Button>
+          </div>
+        </Reveal>
       </Section>
 
       {/* Major Consumers */}
@@ -127,6 +122,7 @@ export default function LeadershipPage() {
                     fallbackLabel={item.name}
                     width={800}
                     height={445}
+                    revealClip
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-navy-950/75 via-transparent to-transparent" />

@@ -10,6 +10,7 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
           motion: ['framer-motion', 'lenis'],
+          gsap: ['gsap'],
           forms: ['react-hook-form', 'zod', '@hookform/resolvers'],
         },
       },

@@ -6,17 +6,18 @@ export interface Branch {
   isHeadOffice?: boolean;
   established?: string;
   address: string;
-  warehouseInfo?: string;
-  contactPerson?: string;
+  contactPersons?: string[];
   phones: string[];
   email: string;
-  /** Percentage coordinates on the custom SVG India map (0–100 viewBox) */
-  mapCoords: { x: number; y: number };
+  /** Geographic coordinates & label placement for the projected SVG India map */
+  lat: number;
+  lng: number;
+  labelSide: 'left' | 'right' | 'top' | 'bottom';
   mapQuery: string;
 }
 
 /**
- * Confirmed active offices & warehouses.
+ * Confirmed active offices.
  * TODO: Old site also mentioned New Delhi, Bhiwadi, Haridwar, Raigarh, and Jamshedpur;
  * do NOT display those until confirmed by the client.
  */
@@ -28,11 +29,13 @@ export const branches: Branch[] = [
     state: 'West Bengal',
     isHeadOffice: true,
     address: '"Kothari Mansion", 20/1 Belvedere Road, Kolkata 700027',
-    warehouseInfo:
-      'Warehouse (~35,000 sq ft, 1,200–1,500 MT capacity) at 9 Transport Road, Kolkata 700088, close to Calcutta Port.',
+    // TODO: add surname
+    contactPersons: ['Mr. Vikash Kothari', 'Mr. Akhilesh', 'Mr. Harsh Kothari'],
     phones: ['+91-33-40220700 (30 lines)', '+91-33-24566921/22'],
     email: 'sales@kotharimetals.in',
-    mapCoords: { x: 67, y: 49 },
+    lat: 22.5726,
+    lng: 88.3639,
+    labelSide: 'right',
     mapQuery: '20/1 Belvedere Road, Kolkata 700027, India',
   },
   {
@@ -42,12 +45,13 @@ export const branches: Branch[] = [
     state: 'Maharashtra',
     established: '12 Nov 2011',
     address: 'L-26 & 27, MIDC Industrial Area, Taloja 410208, Navi Mumbai',
-    warehouseInfo:
-      '~25,000 sq ft facility with office and two warehouses in Navi Mumbai’s industrial belt near Nhava Sheva Port.',
-    contactPerson: 'Mr. Manish Jain',
+
+    contactPersons: ['Mr. Manish Jain', 'Mr. Ashok Soni'],
     phones: ['022-27401452/53/54', '+91-9769928273'],
     email: 'mumbai@kotharimetals.in',
-    mapCoords: { x: 24, y: 60 },
+    lat: 19.0636,
+    lng: 73.11,
+    labelSide: 'left',
     mapQuery: 'L-26 MIDC Industrial Area, Taloja, Navi Mumbai 410208, India',
   },
   {
@@ -57,12 +61,13 @@ export const branches: Branch[] = [
     state: 'Gujarat',
     address:
       'Plot 181, Sub Plot 20 & 21, near Bhamaria Kunwa, Narol Aslali Highway, NIDC Narol, Ahmedabad 382405',
-    warehouseInfo:
-      'Three-storey building with ~3,000 sq ft godown (22 ft height), modern loading/unloading bay, and ample parking.',
-    contactPerson: 'Mr. Gaurav Bothra',
+
+    contactPersons: ['Mr. Gaurav Bothra'],
     phones: ['+91-79-32408211', '+91-7818080099'],
     email: 'ahmedabad@kotharimetals.in',
-    mapCoords: { x: 21, y: 47 },
+    lat: 22.974,
+    lng: 72.596,
+    labelSide: 'left',
     mapQuery: 'Narol Aslali Highway, NIDC Narol, Ahmedabad 382405, India',
   },
   {
@@ -71,12 +76,13 @@ export const branches: Branch[] = [
     label: 'Chennai',
     state: 'Tamil Nadu',
     address: 'Shed S-8A, Talco Industrial Estate, Madhavaram, Chennai 600060',
-    warehouseInfo:
-      'Office-cum-warehouse equipped with overhead crane, 200+ MT stock capacity, ~24 km from Chennai airport.',
-    contactPerson: 'Mr. Rishav Jain',
+
+    contactPersons: ['Mr. Rishav Jain'],
     phones: ['+91-44-25590200 / 3153', '+91-9566031130'],
     email: 'chennai@kotharimetals.in',
-    mapCoords: { x: 46, y: 78 },
+    lat: 13.149,
+    lng: 80.232,
+    labelSide: 'right',
     mapQuery: 'Talco Industrial Estate, Madhavaram, Chennai 600060, India',
   },
   {
@@ -85,10 +91,12 @@ export const branches: Branch[] = [
     label: 'Manesar — Gurgaon',
     state: 'Haryana',
     address: 'Plot 96, Sector 3, IMT Manesar, Gurgaon 122050, Haryana',
-    contactPerson: 'Mr. Dinesh Bothra',
+    contactPersons: ['Mr. Dinesh Bothra'],
     phones: ['+91-124-4010524 / 4222234', '+91-9350557254'],
     email: 'gurgaon@kotharimetals.in',
-    mapCoords: { x: 35, y: 29 },
+    lat: 28.354,
+    lng: 76.937,
+    labelSide: 'right',
     mapQuery: 'Plot 96, Sector 3, IMT Manesar, Gurugram, Haryana 122050, India',
   },
   {
@@ -97,10 +105,12 @@ export const branches: Branch[] = [
     label: 'Bengaluru',
     state: 'Karnataka',
     address: 'B-315, 9th Cross, 1st Stage, Peenya Industrial Estate, Bengaluru 560058',
-    contactPerson: 'Mr. Sree',
-    phones: ['080-32503777', '+91-9008877779'],
+    contactPersons: ['Mr. Sree'],
+    phones: ['080-49542549', '+91-9008877779'],
     email: 'bangalore@kotharimetals.in',
-    mapCoords: { x: 37, y: 78 },
+    lat: 13.029,
+    lng: 77.519,
+    labelSide: 'left',
     mapQuery: 'B-315, 9th Cross, 1st Stage, Peenya Industrial Estate, Bengaluru 560058, India',
   },
   {
@@ -109,10 +119,12 @@ export const branches: Branch[] = [
     label: 'Ludhiana',
     state: 'Punjab',
     address: 'G.T. Road, Focal Point, near Dhandhari Kalan, Ludhiana 141010, Punjab',
-    contactPerson: 'Mr. Subhash Jain',
-    phones: ['+91-161-2510240 / 3265196', '+91-9915443300'],
+    contactPersons: ['Mr. Subhash Chandra Jangir'],
+    phones: ['+91-9915443300'],
     email: 'ludhiana@kotharimetals.in',
-    mapCoords: { x: 31, y: 20 },
+    lat: 30.901,
+    lng: 75.8573,
+    labelSide: 'left',
     mapQuery: 'Focal Point, near Dhandhari Kalan, Ludhiana, Punjab 141010, India',
   },
 ];

@@ -17,7 +17,11 @@ export function Marquee({ items, className = '' }: MarqueeProps) {
           </div>
         ))}
         {items.map((item, idx) => (
-          <div key={`b-${idx}`} aria-hidden="true" className="shrink-0">
+          <div
+            key={`b-${idx}`}
+            aria-hidden="true"
+            className="hidden shrink-0 [@media(prefers-reduced-motion:no-preference)]:block"
+          >
             {item}
           </div>
         ))}

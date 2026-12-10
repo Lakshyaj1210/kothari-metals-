@@ -1,4 +1,10 @@
-import { Branch } from '../data/branches';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type Branch } from '../data/branches';
+import {
+  INDIA_MAP_VIEWBOX,
+  branchMapCoords,
+  indiaOutlinePath,
+} from '../data/indiaMap.generated';
 import { MapPin } from './MapPin';
 
 interface IndiaMapProps {
@@ -7,68 +13,208 @@ interface IndiaMapProps {
   onSelect: (branch: Branch) => void;
 }
 
+/**
+ * Quadratic Bezier arc between two projected coordinates, curving ~18% northwards.
+ */
+function buildArcPath(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-3) return `M ${from.x} ${from.y} L ${to.x} ${to.y}`;
+
+  const mx = (from.x + to.x) * 0.5;
+  const my = (from.y + to.y) * 0.5;
+
+  // Choose unit perpendicular vector whose y component is <= 0 (northwards)
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (ny > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+
+  const offset = len * 0.18;
+  const cx = mx + nx * offset;
+  const cy = my + ny * offset;
+
+  return `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+}
+
 export function IndiaMap({ branches, selectedId, onSelect }: IndiaMapProps) {
+  const [hoveredBranch, setHoveredBranch] = useState<Branch | null>(null);
+  const [arcsDrawn, setArcsDrawn] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  const previewBranch =
+    hoveredBranch ?? branches.find((b) => b.id === selectedId) ?? branches[0];
+  const hqBranch = branches.find((b) => b.isHeadOffice) ?? branches[0];
+  const hqCoords = hqBranch ? branchMapCoords[hqBranch.id] : undefined;
+
+  useEffect(() => {
+    const el = mapContainerRef.current;
+    if (!el) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setArcsDrawn(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setArcsDrawn(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const routeArcs = useMemo(() => {
+    if (!hqBranch || !hqCoords) return [];
+    const arcs: { id: string; d: string; delayMs: number }[] = [];
+    branches.forEach((branch) => {
+      if (branch.id === hqBranch.id) return;
+      const target = branchMapCoords[branch.id];
+      if (!target) return;
+      arcs.push({
+        id: branch.id,
+        d: buildArcPath(hqCoords, target),
+        delayMs: arcs.length * 75,
+      });
+    });
+    return arcs;
+  }, [branches, hqBranch, hqCoords]);
+
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-metallic-navy p-6 shadow-[var(--shadow-card)]">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-navy-800/80 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-950 p-5 text-white shadow-xl sm:p-7">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-400">
             Pan-India Network
           </span>
-          <h3 className="font-heading text-lg font-bold text-white">
-            Head Office &amp; 6 Regional Branches
+          <h3 className="mt-1 font-serif text-xl font-bold text-white sm:text-2xl">
+            Click or Hover a Branch Pin
           </h3>
         </div>
-        <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-slate-300">
-          Hover or click a pin
-        </span>
+        <div className="flex items-center gap-4 text-xs text-slate-300">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+            Head Office
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border-2 border-amber-400 bg-white" />
+            Branch
+          </span>
+        </div>
       </div>
 
-      <svg
-        viewBox="0 0 100 100"
-        className="mx-auto h-auto w-full max-w-[440px]"
-        role="img"
-        aria-label="Interactive map of India showing Kothari Metals Limited branches"
+      {/* Projected Natural Earth India Map */}
+      <div
+        ref={mapContainerRef}
+        className="relative mx-auto w-full max-w-[460px] py-1"
+        style={{ filter: 'drop-shadow(0 10px 26px rgba(2, 6, 23, 0.55))' }}
       >
-        {/* Subtle stylized India silhouette polygon */}
-        <path
-          d="M35 6 L43 9 L45 14 L51 17 L48 23 L57 27 L67 28 L77 25 L86 27 L89 32 L82 39 L74 37 L69 44 L71 51 L65 57 L58 61 L51 70 L48 80 L43 91 L38 94 L34 86 L31 74 L25 63 L21 53 L15 47 L13 41 L20 36 L25 27 L29 18 L31 11 Z"
-          className="fill-navy-800/80 stroke-white/20"
-          strokeWidth={0.6}
-          strokeLinejoin="round"
-        />
+        <svg
+          viewBox={`0 0 ${INDIA_MAP_VIEWBOX.width} ${INDIA_MAP_VIEWBOX.height}`}
+          className="block h-auto w-full overflow-visible"
+          role="img"
+          aria-label="Interactive map of Kothari Metals Limited branches across India"
+        >
+          <defs>
+            <linearGradient id="indiaLandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#173258" />
+              <stop offset="55%" stopColor="#122746" />
+              <stop offset="100%" stopColor="#0d1e38" />
+            </linearGradient>
 
-        {/* Subtle grid lines */}
-        <line x1="10" y1="50" x2="90" y2="50" className="stroke-white/5" strokeWidth={0.3} />
-        <line x1="50" y1="5" x2="50" y2="95" className="stroke-white/5" strokeWidth={0.3} />
+            <pattern
+              id="indiaHalftone"
+              width="7"
+              height="7"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="2" cy="2" r="0.85" fill="#93c5fd" fillOpacity="0.14" />
+            </pattern>
+          </defs>
 
-        {/* Connection lines from Kolkata HQ */}
-        {branches
-          .filter((b) => !b.isHeadOffice)
-          .map((b) => (
-            <line
-              key={`line-${b.id}`}
-              x1={67}
-              y1={49}
-              x2={b.mapCoords.x}
-              y2={b.mapCoords.y}
-              className={`transition-all duration-300 ${
-                selectedId === b.id ? 'stroke-amber-500/80' : 'stroke-white/15'
-              }`}
-              strokeWidth={selectedId === b.id ? 0.55 : 0.3}
-              strokeDasharray="1.5 1.5"
-            />
-          ))}
-
-        {branches.map((branch) => (
-          <MapPin
-            key={branch.id}
-            branch={branch}
-            active={selectedId === branch.id}
-            onSelect={onSelect}
+          {/* India Country Outline (base gradient + subtle halftone texture + non-scaling stroke) */}
+          <path d={indiaOutlinePath} fill="url(#indiaLandGrad)" />
+          <path d={indiaOutlinePath} fill="url(#indiaHalftone)" />
+          <path
+            d={indiaOutlinePath}
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.35)"
+            strokeWidth={1.2}
+            vectorEffect="non-scaling-stroke"
+            strokeLinejoin="round"
           />
-        ))}
-      </svg>
+
+          {/* Quadratic Bezier supply arcs from Kolkata HQ to regional branches */}
+          <g className="pointer-events-none">
+            {routeArcs.map((arc) => {
+              const isSelectedArc = arc.id === previewBranch?.id;
+              return (
+                <path
+                  key={arc.id}
+                  d={arc.d}
+                  pathLength={1}
+                  fill="none"
+                  data-drawn={arcsDrawn ? 'true' : 'false'}
+                  style={{ '--arc-delay': `${arc.delayMs}ms` } as CSSProperties}
+                  stroke={isSelectedArc ? '#fbbf24' : '#f59e0b'}
+                  strokeOpacity={isSelectedArc ? 0.95 : 0.38}
+                  strokeWidth={isSelectedArc ? 2.2 : 1.15}
+                  strokeLinecap="round"
+                  className="map-arc-animate transition-[stroke,stroke-opacity,stroke-width] duration-200"
+                />
+              );
+            })}
+          </g>
+
+          {/* Branch Pins */}
+          <g>
+            {branches.map((branch) => (
+              <MapPin
+                key={branch.id}
+                branch={branch}
+                isSelected={branch.id === selectedId}
+                onSelect={onSelect}
+                onHover={setHoveredBranch}
+              />
+            ))}
+          </g>
+        </svg>
+
+        <p className="mt-1 text-right text-[10px] tracking-wide text-slate-400">
+          Map not to scale
+        </p>
+      </div>
+
+      {/* Live Preview Pill */}
+      {previewBranch && (
+        <div className="mt-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm backdrop-blur-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                {previewBranch.isHeadOffice ? 'Head Office' : 'Regional Branch'}
+              </p>
+              <p className="font-semibold text-white">
+                {previewBranch.label} ({previewBranch.state})
+              </p>
+            </div>
+            <span className="text-xs text-slate-300">
+              {previewBranch.phones[0]}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

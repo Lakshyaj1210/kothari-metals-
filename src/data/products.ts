@@ -1,4 +1,4 @@
-export type ProductCategory = 'Pure Metals' | 'Ferro Alloys' | 'Minerals';
+export type ProductCategory = 'Pure Metals' | 'Ferro Alloys';
 
 export interface ProductSpec {
   element: string;
@@ -8,10 +8,12 @@ export interface ProductSpec {
 export interface Product {
   slug: string;
   name: string;
+  symbol?: string;
   category: ProductCategory;
   featured: boolean;
   heroCarousel?: boolean;
   image: string;
+  imageIsIllustrative?: boolean;
   shortDescription: string;
   variants?: string[];
   specs: ProductSpec[] | null;
@@ -233,19 +235,55 @@ export const products: Product[] = [
     ],
   },
   {
-    slug: 'lead-ingot',
-    name: 'Lead Ingot',
+    slug: 'cobalt',
+    name: 'Cobalt',
+    symbol: 'Co',
     category: 'Pure Metals',
     featured: false,
-    image: '/images/product-lead-ingot.jpg',
+    image: '/images/product-cobalt.jpg',
     shortDescription:
-      'Refined lead ingots for battery manufacturing, radiation shielding, and industrial alloys.',
-    // TODO: Confirm detailed chemical composition specs for Lead Ingot
+      'High-purity cobalt metal for aerospace superalloys, Li-ion battery cathodes, hardfacing alloys, and permanent magnets.',
+    // TODO: Confirm specs
     specs: null,
     applications: [
-      'Automotive and industrial storage batteries',
-      'Cable sheathing and radiation shielding',
-      'Alloyed industrial castings and solders',
+      'Superalloys for aerospace and turbines',
+      'Li-ion battery cathode materials',
+      'Hardfacing alloys and cutting tools',
+      'Permanent magnets',
+    ],
+  },
+  {
+    slug: 'arsenic',
+    name: 'Arsenic',
+    symbol: 'As',
+    category: 'Pure Metals',
+    featured: false,
+    image: '/images/product-arsenic.jpg',
+    shortDescription:
+      'Metallurgical-grade arsenic (As) for lead battery-grid hardening, copper-brass alloying, and electronic compounds.',
+    // TODO: Confirm specs
+    specs: null,
+    applications: [
+      'Hardening agent in lead and battery-grid alloys',
+      'Additive in copper and brass alloys',
+      'Semiconductor and electronic compounds',
+    ],
+  },
+  {
+    slug: 'misch-metal',
+    name: 'Misch Metal',
+    symbol: 'Mm',
+    category: 'Pure Metals',
+    featured: false,
+    image: '/images/product-misch-metal.jpg',
+    shortDescription:
+      'Rare-earth misch metal alloy for cast iron nodulisation, magnesium and aluminium alloying, and ignition flints.',
+    // TODO: Confirm specs
+    specs: null,
+    applications: [
+      'Nodulariser and modifier in cast iron and steel',
+      'Magnesium and aluminium alloys',
+      'Hydrogen-storage alloys and ignition flints',
     ],
   },
 
@@ -313,18 +351,21 @@ export const products: Product[] = [
     ],
   },
   {
-    slug: 'ferro-silicon-magnesium',
-    name: 'Ferro Silicon Magnesium',
+    slug: 'ferro-niobium',
+    name: 'Ferro Niobium (FeNb)',
+    symbol: 'FeNb',
     category: 'Ferro Alloys',
     featured: false,
-    image: '/images/product-ferro-silicon-magnesium.jpg',
+    image: '/images/product-ferro-niobium.jpg',
+    imageIsIllustrative: true,
     shortDescription:
-      'Nodularizing ferro silicon magnesium alloy available in 6–8% Mg and 8–10% Mg grades for ductile iron foundries.',
-    variants: ['6–8% Mg', '8–10% Mg'],
+      'Microalloying ferro niobium alloy supplied for HSLA, pipeline-grade, stainless, and superalloy steelmaking.',
+    // TODO: Confirm specs
     specs: null,
     applications: [
-      'Ductile (SG) iron nodulization in automotive foundries',
-      'Pipe, valve, and heavy-engineering castings',
+      'HSLA and pipeline-grade steels',
+      'Stainless steels and superalloys',
+      'Microalloying for strength and toughness',
     ],
   },
   {
@@ -395,38 +436,12 @@ export const products: Product[] = [
     ],
   },
 
-  // Minerals
-  {
-    slug: 'fluorspar-lump',
-    name: 'Fluorspar Lump',
-    category: 'Minerals',
-    featured: false,
-    image: '/images/product-fluorspar-lump.jpg',
-    shortDescription:
-      'Metallurgical-grade Fluorspar Lump (85.37% CaF2) used as a fluxing agent in steelmaking and foundry operations.',
-    specs: [
-      { element: 'CaF2 (Calcium Fluoride)', value: '85.37%' },
-      { element: 'SiO2 (Silica)', value: '6.32%' },
-      { element: 'CaCO3 (Calcium Carbonate)', value: '4.81%' },
-      { element: 'S (Sulphur)', value: '<0.02%' },
-      { element: 'P (Phosphorus)', value: '<0.005%' },
-    ],
-    applications: [
-      'Slag fluidizer and flux in electric arc & basic oxygen steelmaking',
-      'Foundry cupola and ladle fluxing',
-    ],
-  },
 ];
 
 export const onRequestProducts = [
   {
     name: 'Ferro Nickel',
     category: 'Ferro Alloys' as ProductCategory,
-    note: 'Available on request',
-  },
-  {
-    name: 'Misch Metal',
-    category: 'Pure Metals' as ProductCategory,
     note: 'Available on request',
   },
 ];

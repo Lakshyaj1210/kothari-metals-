@@ -6,6 +6,7 @@ interface SectionProps {
   variant?: 'light' | 'white' | 'dark';
   className?: string;
   containerClassName?: string;
+  autoContain?: boolean;
 }
 
 export function Section({
@@ -14,6 +15,7 @@ export function Section({
   variant = 'light',
   className = '',
   containerClassName = '',
+  autoContain = false,
 }: SectionProps) {
   const variantClasses = {
     light: 'bg-surface-light text-slate-900',
@@ -22,7 +24,10 @@ export function Section({
   }[variant];
 
   return (
-    <section id={id} className={`relative py-16 md:py-24 ${variantClasses} ${className}`}>
+    <section
+      id={id}
+      className={`relative py-16 md:py-24 ${variantClasses} ${autoContain ? 'cv-auto' : ''} ${className}`}
+    >
       <div className={`mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 ${containerClassName}`}>
         {children}
       </div>
