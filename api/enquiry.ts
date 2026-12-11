@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import nodemailer from 'nodemailer';
-import { apiSubmissionSchema, type ApiSubmissionPayload } from '../src/lib/enquirySchemas';
+import { apiSubmissionSchema, type ApiSubmissionPayload } from './_lib/enquirySchema.js';
 
 const MAX_BODY_BYTES = 20 * 1024;
 const MIN_SUBMIT_AGE_MS = 2500;
@@ -100,9 +99,16 @@ async function readJsonBody(
     };
   }
 
-  if (req.body !== undefined) {
-    if (typeof req.body === 'string') {
-      if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+  let parsedBody: unknown;
+  try {
+    parsedBody = req.body;
+  } catch {
+    return { ok: false, status: 400, code: 'invalid_json', message: 'Invalid JSON payload.' };
+  }
+
+  if (parsedBody !== undefined) {
+    if (typeof parsedBody === 'string') {
+      if (Buffer.byteLength(parsedBody, 'utf8') > MAX_BODY_BYTES) {
         return {
           ok: false,
           status: 413,
@@ -111,13 +117,13 @@ async function readJsonBody(
         };
       }
       try {
-        return { ok: true, data: JSON.parse(req.body) as unknown };
+        return { ok: true, data: JSON.parse(parsedBody) as unknown };
       } catch {
         return { ok: false, status: 400, code: 'invalid_json', message: 'Invalid JSON payload.' };
       }
     }
 
-    const serialized = JSON.stringify(req.body);
+    const serialized = JSON.stringify(parsedBody);
     if (Buffer.byteLength(serialized, 'utf8') > MAX_BODY_BYTES) {
       return {
         ok: false,
@@ -126,7 +132,7 @@ async function readJsonBody(
         message: 'Request body exceeds 20 KB limit.',
       };
     }
-    return { ok: true, data: req.body };
+    return { ok: true, data: parsedBody };
   }
 
   // Stream fallback if body parser was not run
@@ -373,6 +379,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const smtpHost = process.env.SMTP_HOST?.trim();
   if (smtpHost) {
     try {
+      const { default: nodemailer } = await import('nodemailer');
       const port = Number(process.env.SMTP_PORT || 587);
       const secure = process.env.SMTP_SECURE === 'true' || port === 465;
       const transporter = nodemailer.createTransport({

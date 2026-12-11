@@ -1,4 +1,5 @@
 import { company } from '../data/company';
+export type { ApiSubmissionPayload } from '../../api/_lib/enquirySchema';
 
 export interface EnquiryPayload {
   formType: 'enquiry' | 'contact';

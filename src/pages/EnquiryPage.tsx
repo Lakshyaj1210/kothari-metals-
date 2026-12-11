@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, ExternalLink, Loader2, Mail, Phone, Send } from 'lucide-react';
 import { company } from '../data/company';
 import { products, onRequestProducts } from '../data/products';
-import { enquiryFormSchema, type EnquiryFormValues } from '../lib/enquirySchemas';
+import { enquiryFormSchema, type EnquiryFormValues } from '../../api/_lib/enquirySchema';
 import { parsePhones } from '../lib/phone';
 import { EnquiryDeliveryError, submitEnquiry } from '../services/enquiryService';
 import { SeoHead } from '../components/SeoHead';

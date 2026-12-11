@@ -112,6 +112,25 @@ const validPayload = () => ({
 
 const tests = [
   {
+    name: 'GET request -> 405 method_not_allowed (Allow: POST)',
+    env: {},
+    req: () => makeReq({ method: 'GET', ip: '198.51.100.8' }),
+    check: (res) => {
+      assert.equal(res.statusCode, 405);
+      assert.equal(res.headers.allow, 'POST');
+      assert.equal(res.body?.code, 'method_not_allowed');
+    },
+  },
+  {
+    name: 'Invalid JSON body -> 400 invalid_json',
+    env: {},
+    req: () => makeReq({ ip: '198.51.100.9', body: '{not-valid-json' }),
+    check: (res) => {
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body?.code, 'invalid_json');
+    },
+  },
+  {
     name: 'Valid payload (ENQUIRY_DRY_RUN=true)',
     env: { ENQUIRY_DRY_RUN: 'true', RESEND_API_KEY: '', SMTP_HOST: '' },
     req: () => makeReq({ ip: '198.51.100.1', body: validPayload() }),
