@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { apiSubmissionSchema, type ApiSubmissionPayload } from './_lib/enquirySchema.js';
 
@@ -5,7 +6,7 @@ const MAX_BODY_BYTES = 20 * 1024;
 const MIN_SUBMIT_AGE_MS = 2500;
 const MAX_SUBMIT_AGE_MS = 24 * 60 * 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_MAX_REQUESTS = 8;
 
 // Best-effort in-memory rate limit (per-instance on serverless runtimes)
 const rateLimitStore = new Map<string, number[]>();
@@ -23,27 +24,51 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function getClientIp(req: VercelRequest): string {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0]?.trim() || 'unknown';
-  }
-  if (Array.isArray(fwd) && fwd[0]) {
-    return fwd[0].split(',')[0]?.trim() || 'unknown';
-  }
-  return req.socket?.remoteAddress || 'unknown';
+function firstHeaderIp(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== 'string') return null;
+  const first = raw.split(',')[0]?.trim();
+  if (!first || first.toLowerCase() === 'unknown') return null;
+  return first.replace(/^::ffff:/i, '');
 }
 
-function isRateLimited(ip: string, now: number): boolean {
-  const history = rateLimitStore.get(ip) ?? [];
+function getRateLimitKey(req: VercelRequest): string | null {
+  const forwarded =
+    firstHeaderIp(req.headers['x-forwarded-for']) ??
+    firstHeaderIp(req.headers['x-real-ip']) ??
+    firstHeaderIp(req.headers['x-vercel-forwarded-for']);
+
+  if (forwarded) return forwarded;
+
+  // Never fall back to socket.remoteAddress on Vercel, as it reflects Vercel's internal edge IP.
+  const isVercelEdge = Boolean(process.env.VERCEL || req.headers['x-vercel-id']);
+  if (isVercelEdge) return null;
+
+  const socketAddr = req.socket?.remoteAddress?.trim().replace(/^::ffff:/i, '');
+  if (!socketAddr || socketAddr.toLowerCase() === 'unknown') return null;
+  return socketAddr;
+}
+
+function getRecentHits(ipKey: string, now: number): number[] {
+  const history = rateLimitStore.get(ipKey) ?? [];
   const recent = history.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
-    rateLimitStore.set(ip, recent);
-    return true;
+  if (recent.length > 0) {
+    rateLimitStore.set(ipKey, recent);
+  } else {
+    rateLimitStore.delete(ipKey);
   }
+  return recent;
+}
+
+function isRateLimited(ipKey: string, now: number): { limited: boolean; count: number } {
+  const recent = getRecentHits(ipKey, now);
+  return { limited: recent.length >= RATE_LIMIT_MAX_REQUESTS, count: recent.length };
+}
+
+function recordRateLimitHit(ipKey: string, now: number): void {
+  const recent = getRecentHits(ipKey, now);
   recent.push(now);
-  rateLimitStore.set(ip, recent);
-  return false;
+  rateLimitStore.set(ipKey, recent);
 }
 
 function extractHost(urlOrHost: string | undefined): string | null {
@@ -264,16 +289,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   const now = Date.now();
-  const clientIp = getClientIp(req);
-  if (isRateLimited(clientIp, now)) {
-    res.status(429).json({
-      ok: false,
-      code: 'rate_limited',
-      message: 'Too many requests. Please wait a few minutes before submitting again.',
-    });
-    return;
-  }
-
   const bodyResult = await readJsonBody(req);
   if (!bodyResult.ok) {
     res.status(bodyResult.status).json({
@@ -325,6 +340,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
+  const rateLimitKey = getRateLimitKey(req);
+  if (rateLimitKey) {
+    const { limited, count } = isRateLimited(rateLimitKey, now);
+    if (limited) {
+      const keyHash = createHash('sha256').update(rateLimitKey).digest('hex').slice(0, 8);
+      console.warn('[enquiry] rate_limited', {
+        keyHash,
+        count,
+        windowMs: RATE_LIMIT_WINDOW_MS,
+      });
+      res.status(429).json({
+        ok: false,
+        code: 'rate_limited',
+        message: 'Too many requests. Please wait a few minutes before submitting again.',
+      });
+      return;
+    }
+  }
+
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   if (resendApiKey) {
     try {
@@ -362,6 +396,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         return;
       }
 
+      if (rateLimitKey) recordRateLimitHit(rateLimitKey, now);
       console.info('[enquiry]', { formType: payload.formType, ok: true, provider: 'resend' });
       res.status(200).json({ ok: true, message: 'Enquiry sent successfully.' });
       return;
@@ -402,6 +437,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         html,
       });
 
+      if (rateLimitKey) recordRateLimitHit(rateLimitKey, now);
       console.info('[enquiry]', { formType: payload.formType, ok: true, provider: 'smtp' });
       res.status(200).json({ ok: true, message: 'Enquiry sent successfully.' });
       return;

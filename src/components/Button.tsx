@@ -14,7 +14,9 @@ interface ButtonProps {
   magnetic?: boolean;
   disabled?: boolean;
   className?: string;
-  download?: boolean;
+  download?: boolean | string;
+  target?: string;
+  rel?: string;
 }
 
 export function Button({
@@ -29,6 +31,8 @@ export function Button({
   disabled = false,
   className = '',
   download,
+  target,
+  rel,
 }: ButtonProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const rafRef = useRef(0);
@@ -106,7 +110,14 @@ export function Button({
         onMouseLeave={handleMouseLeave}
         className={wrapperClass}
       >
-        <a href={href} onClick={onClick} className={baseClasses} download={download}>
+        <a
+          href={href}
+          onClick={onClick}
+          className={baseClasses}
+          download={download}
+          target={target}
+          rel={rel}
+        >
           {children}
         </a>
       </span>

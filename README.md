@@ -80,7 +80,7 @@ All business data is separated from UI components under `src/data/`:
 - **`src/data/industries.ts`**: Industries served and Major Consumers cards.
 - **Images & Documents**:
   - Product photos, director portraits, logo, and consumer photos live in `public/images/`.
-  - Replace `public/docs/KML-CSR-POLICY.pdf` with the official signed CSR policy PDF.
+  - The signed 7-page CSR policy PDF lives at `public/docs/KML-CSR-POLICY.pdf` (size formatted automatically at build time).
 
 ---
 

@@ -242,12 +242,20 @@ async function main() {
       console.error(`CSR policy file missing or mis-cased: ${company.csrPolicyUrl}`);
       failCount++;
     } else {
-      const pdfBytes = statSync(csrResolved.fullPath).size;
+      const pdfBuf = readFileSync(csrResolved.fullPath);
+      const pdfBytes = pdfBuf.length;
       if (pdfBytes < 20 * 1024) {
         console.error(
           `CSR policy PDF is ${pdfBytes} B (< 20 KB), but company.csrPolicyAvailable is true.`,
         );
         failCount++;
+      } else if (!pdfBuf.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
+        console.error(`CSR policy file does not have a valid %PDF- header: ${company.csrPolicyUrl}`);
+        failCount++;
+      } else if (pdfBytes > 3 * 1024 * 1024) {
+        console.warn(
+          `[warn] CSR policy PDF is ${(pdfBytes / (1024 * 1024)).toFixed(2)} MB (> 3 MB); consider compressing.`,
+        );
       }
     }
   }

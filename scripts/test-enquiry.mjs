@@ -80,16 +80,20 @@ function makeReq({
   ip = '203.0.113.10',
   body = {},
   headers = {},
+  socket = undefined,
 } = {}) {
+  const hdrs = {
+    ...(origin ? { origin } : {}),
+    'content-type': 'application/json',
+    ...headers,
+  };
+  if (ip) {
+    hdrs['x-forwarded-for'] = ip;
+  }
   return {
     method,
-    headers: {
-      ...(origin ? { origin } : {}),
-      'x-forwarded-for': ip,
-      'content-type': 'application/json',
-      ...headers,
-    },
-    socket: { remoteAddress: ip },
+    headers: hdrs,
+    socket: socket !== undefined ? socket : ip ? { remoteAddress: ip } : {},
     body,
   };
 }
@@ -251,4 +255,122 @@ console.table(results);
 if (failures > 0) {
   process.exit(1);
 }
-console.log(`Enquiry API handler tests PASSED (${tests.length}/${tests.length}).`);
+
+// Multi-request rate limiter checks (with mocked Resend fetch)
+const rateResults = [];
+const originalFetch = globalThis.fetch;
+const savedResendKey = process.env.RESEND_API_KEY;
+const savedDryRun = process.env.ENQUIRY_DRY_RUN;
+const savedWarn = console.warn;
+const warnPayloads = [];
+
+async function runWithEnv(envOverrides, fn) {
+  const prev = {};
+  for (const [k, v] of Object.entries(envOverrides)) {
+    prev[k] = process.env[k];
+    if (v === '') delete process.env[k];
+    else process.env[k] = v;
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [k, v] of Object.entries(prev)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+}
+
+try {
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ id: 'mock-email-id' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  process.env.RESEND_API_KEY = 're_test_mock_key';
+  delete process.env.ENQUIRY_DRY_RUN;
+  console.warn = (...args) => warnPayloads.push(args);
+
+  // 1) Two different IPs do not affect each other; 429 on 9th accepted submission
+  const ipA = '203.0.113.51';
+  const ipB = '203.0.113.52';
+  for (let i = 0; i < 8; i++) {
+    const r = createMockRes();
+    await handler(makeReq({ ip: ipA, body: validPayload() }), r);
+    assert.equal(r.statusCode, 200, `IP A submission #${i + 1} should succeed`);
+  }
+  const rA9 = createMockRes();
+  await handler(makeReq({ ip: ipA, body: validPayload() }), rA9);
+  assert.equal(rA9.statusCode, 429);
+  assert.equal(rA9.body?.code, 'rate_limited');
+  const lastWarn = warnPayloads.at(-1)?.[1];
+  assert.equal(typeof lastWarn?.keyHash, 'string');
+  assert.equal(lastWarn?.keyHash?.length, 8);
+  assert.equal(lastWarn?.count, 8);
+  assert.equal(lastWarn?.windowMs, 600_000);
+
+  const rB1 = createMockRes();
+  await handler(makeReq({ ip: ipB, body: validPayload() }), rB1);
+  assert.equal(rB1.statusCode, 200, 'Different IP B must not be affected by IP A');
+  rateResults.push({ Test: 'Rate limit: 8 OK then 429; isolated per IP', HTTP: '200 -> 429', Status: 'PASS' });
+
+  // 2) Missing IP headers (and Vercel edge socket ignored) never create a shared bucket
+  for (let i = 0; i < 10; i++) {
+    const r = createMockRes();
+    await handler(
+      makeReq({
+        ip: null,
+        headers: { 'x-vercel-id': 'bom1::edge-test' },
+        socket: { remoteAddress: '10.0.0.1' },
+        body: validPayload(),
+      }),
+      r,
+    );
+    assert.equal(r.statusCode, 200, `Missing-IP request #${i + 1} should skip limiter`);
+  }
+  rateResults.push({ Test: 'Missing IP headers never share bucket or hit 429', HTTP: '200 x10', Status: 'PASS' });
+
+  // 3) Invalid requests + dry-run requests are NOT counted toward IP C's quota
+  const ipC = '203.0.113.53';
+  const rMethod = createMockRes();
+  await handler(makeReq({ method: 'GET', ip: ipC }), rMethod);
+  assert.equal(rMethod.statusCode, 405);
+
+  const rInvalid = createMockRes();
+  await handler(makeReq({ ip: ipC, body: { formType: 'enquiry', ts: Date.now() - 10_000 } }), rInvalid);
+  assert.equal(rInvalid.statusCode, 400);
+
+  const rHoneypot = createMockRes();
+  await handler(makeReq({ ip: ipC, body: { ...validPayload(), website: 'spam' } }), rHoneypot);
+  assert.equal(rHoneypot.statusCode, 400);
+
+  await runWithEnv({ ENQUIRY_DRY_RUN: 'true' }, async () => {
+    for (let i = 0; i < 10; i++) {
+      const rDry = createMockRes();
+      await handler(makeReq({ ip: ipC, body: validPayload() }), rDry);
+      assert.equal(rDry.statusCode, 200);
+    }
+  });
+
+  for (let i = 0; i < 8; i++) {
+    const rReal = createMockRes();
+    await handler(makeReq({ ip: ipC, body: validPayload() }), rReal);
+    assert.equal(rReal.statusCode, 200, `Real request #${i + 1} after dry runs should succeed`);
+  }
+  const rC9 = createMockRes();
+  await handler(makeReq({ ip: ipC, body: validPayload() }), rC9);
+  assert.equal(rC9.statusCode, 429);
+  rateResults.push({ Test: 'Dry-run & invalid requests not counted toward 8/10min limit', HTTP: '200 x8 -> 429', Status: 'PASS' });
+} finally {
+  globalThis.fetch = originalFetch;
+  console.warn = savedWarn;
+  if (savedResendKey === undefined) delete process.env.RESEND_API_KEY;
+  else process.env.RESEND_API_KEY = savedResendKey;
+  if (savedDryRun === undefined) delete process.env.ENQUIRY_DRY_RUN;
+  else process.env.ENQUIRY_DRY_RUN = savedDryRun;
+}
+
+console.table(rateResults);
+console.log(
+  `Enquiry API handler tests PASSED (${tests.length + rateResults.length}/${tests.length + rateResults.length}).`,
+);

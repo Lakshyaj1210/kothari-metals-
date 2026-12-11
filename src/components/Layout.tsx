@@ -402,8 +402,13 @@ export function Layout({ children }: { children: ReactNode }) {
                 </li>
                 {company.csrPolicyAvailable && (
                   <li>
-                    <a href={company.csrPolicyUrl} download className="link-sweep hover:text-amber-400">
-                      CSR Policy (PDF)
+                    <a
+                      href={company.csrPolicyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="link-sweep hover:text-amber-400"
+                    >
+                      CSR Policy (PDF, {company.csrPolicySizeLabel})
                     </a>
                   </li>
                 )}

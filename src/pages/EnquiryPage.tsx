@@ -25,11 +25,14 @@ export default function EnquiryPage() {
   const [searchParams] = useSearchParams();
   const preselectedSlug = searchParams.get('product') ?? '';
   const renderTimeRef = useRef<number>(Date.now());
+  const submittingRef = useRef(false);
 
   const [submitted, setSubmitted] = useState<{ mode: 'endpoint' | 'mailto'; mailtoUrl?: string } | null>(
     null,
   );
-  const [errorFallback, setErrorFallback] = useState<{ mailtoUrl: string } | null>(null);
+  const [errorFallback, setErrorFallback] = useState<{ mailtoUrl: string; code: string } | null>(
+    null,
+  );
 
   const matchedProduct = allProductOptions.find((p) => p.slug === preselectedSlug);
   const primaryPhone = parsePhones(company.headOffice.phones[0] ?? '')[0];
@@ -75,13 +78,15 @@ export default function EnquiryPage() {
   };
 
   const onSubmit = async (data: EnquiryFormValues) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setErrorFallback(null);
-    if (data.website && data.website.length > 0) {
-      setSubmitted({ mode: 'endpoint' });
-      return;
-    }
-
     try {
+      if (data.website && data.website.length > 0) {
+        setSubmitted({ mode: 'endpoint' });
+        return;
+      }
+
       const result = await submitEnquiry({
         formType: 'enquiry',
         fullName: data.fullName,
@@ -102,10 +107,15 @@ export default function EnquiryPage() {
       setSubmitted(result);
     } catch (err) {
       if (err instanceof EnquiryDeliveryError) {
-        setErrorFallback({ mailtoUrl: err.mailtoUrl });
+        setErrorFallback({ mailtoUrl: err.mailtoUrl, code: err.code });
       } else {
-        setErrorFallback({ mailtoUrl: `mailto:${company.headOffice.salesEmail}` });
+        setErrorFallback({
+          mailtoUrl: `mailto:${company.headOffice.salesEmail}`,
+          code: 'unknown_error',
+        });
       }
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -423,32 +433,70 @@ export default function EnquiryPage() {
                   role="alert"
                   className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800"
                 >
-                  <p className="font-medium text-navy-900">
-                    Online enquiry submission is temporarily unavailable. Please open your pre-filled
-                    email draft or contact our sales desk directly.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button href={errorFallback.mailtoUrl} variant="primary" size="sm">
-                      Open email draft
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Button>
-                    {primaryPhone && (
-                      <a
-                        href={primaryPhone.href}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 underline hover:text-amber-700"
-                      >
-                        <Phone className="h-3.5 w-3.5" />
-                        {primaryPhone.label}
-                      </a>
-                    )}
-                    <a
-                      href={`mailto:${company.headOffice.salesEmail}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 underline hover:text-amber-700"
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      {company.headOffice.salesEmail}
-                    </a>
-                  </div>
+                  {errorFallback.code === 'rate_limited' ? (
+                    <>
+                      <p className="font-medium text-navy-900">
+                        Too many attempts. Please wait a few minutes and try again, or call our
+                        sales desk.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {primaryPhone && (
+                          <a
+                            href={primaryPhone.href}
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline hover:text-amber-700"
+                          >
+                            <Phone className="h-4 w-4" />
+                            {primaryPhone.label}
+                          </a>
+                        )}
+                        <a
+                          href={`mailto:${company.headOffice.salesEmail}`}
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline hover:text-amber-700"
+                        >
+                          <Mail className="h-4 w-4" />
+                          {company.headOffice.salesEmail}
+                        </a>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        <a
+                          href={errorFallback.mailtoUrl}
+                          className="inline-flex items-center gap-1 underline hover:text-navy-900"
+                        >
+                          Open an email draft instead
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-medium text-navy-900">
+                        Online enquiry submission is temporarily unavailable. Please open your
+                        pre-filled email draft or contact our sales desk directly.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Button href={errorFallback.mailtoUrl} variant="primary" size="sm">
+                          Open email draft
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                        {primaryPhone && (
+                          <a
+                            href={primaryPhone.href}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 underline hover:text-amber-700"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                            {primaryPhone.label}
+                          </a>
+                        )}
+                        <a
+                          href={`mailto:${company.headOffice.salesEmail}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-900 underline hover:text-amber-700"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          {company.headOffice.salesEmail}
+                        </a>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 

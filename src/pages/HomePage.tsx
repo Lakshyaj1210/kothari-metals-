@@ -206,9 +206,15 @@ export default function HomePage() {
               </p>
             </div>
             {company.csrPolicyAvailable && (
-              <Button href={company.csrPolicyUrl} download variant="secondary" size="md">
+              <Button
+                href={company.csrPolicyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="secondary"
+                size="md"
+              >
                 <Download className="h-4 w-4" />
-                Download CSR Policy
+                Download CSR Policy (PDF, {company.csrPolicySizeLabel})
               </Button>
             )}
           </div>

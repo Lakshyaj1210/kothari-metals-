@@ -16,10 +16,13 @@ import { TransitionLink } from '../components/TransitionLink';
 export default function ContactPage() {
   const [selectedBranch, setSelectedBranch] = useState<Branch>(branches[0]!);
   const renderTimeRef = useRef<number>(Date.now());
+  const submittingRef = useRef(false);
   const [submitted, setSubmitted] = useState<{ mode: 'endpoint' | 'mailto'; mailtoUrl?: string } | null>(
     null,
   );
-  const [errorFallback, setErrorFallback] = useState<{ mailtoUrl: string } | null>(null);
+  const [errorFallback, setErrorFallback] = useState<{ mailtoUrl: string; code: string } | null>(
+    null,
+  );
 
   const primaryPhone = parsePhones(company.headOffice.phones[0] ?? '')[0];
 
@@ -47,13 +50,15 @@ export default function ContactPage() {
   };
 
   const onSubmit = async (data: ContactFormValues) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setErrorFallback(null);
-    if (data.website && data.website.length > 0) {
-      setSubmitted({ mode: 'endpoint' });
-      return;
-    }
-
     try {
+      if (data.website && data.website.length > 0) {
+        setSubmitted({ mode: 'endpoint' });
+        return;
+      }
+
       const result = await submitEnquiry({
         formType: 'contact',
         fullName: data.fullName,
@@ -68,10 +73,15 @@ export default function ContactPage() {
       setSubmitted(result);
     } catch (err) {
       if (err instanceof EnquiryDeliveryError) {
-        setErrorFallback({ mailtoUrl: err.mailtoUrl });
+        setErrorFallback({ mailtoUrl: err.mailtoUrl, code: err.code });
       } else {
-        setErrorFallback({ mailtoUrl: `mailto:${company.headOffice.salesEmail}` });
+        setErrorFallback({
+          mailtoUrl: `mailto:${company.headOffice.salesEmail}`,
+          code: 'unknown_error',
+        });
       }
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -332,32 +342,70 @@ export default function ContactPage() {
                       role="alert"
                       className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-slate-800"
                     >
-                      <p className="font-medium text-navy-900">
-                        Online message delivery is temporarily unavailable. Open an email draft or
-                        reach us directly:
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <Button href={errorFallback.mailtoUrl} variant="primary" size="sm">
-                          Open email draft
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Button>
-                        {primaryPhone && (
-                          <a
-                            href={primaryPhone.href}
-                            className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
-                          >
-                            <Phone className="h-3 w-3" />
-                            {primaryPhone.label}
-                          </a>
-                        )}
-                        <a
-                          href={`mailto:${company.headOffice.salesEmail}`}
-                          className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
-                        >
-                          <Mail className="h-3 w-3" />
-                          {company.headOffice.salesEmail}
-                        </a>
-                      </div>
+                      {errorFallback.code === 'rate_limited' ? (
+                        <>
+                          <p className="font-medium text-navy-900">
+                            Too many attempts. Please wait a few minutes and try again, or call our
+                            sales desk.
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            {primaryPhone && (
+                              <a
+                                href={primaryPhone.href}
+                                className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
+                              >
+                                <Phone className="h-3 w-3" />
+                                {primaryPhone.label}
+                              </a>
+                            )}
+                            <a
+                              href={`mailto:${company.headOffice.salesEmail}`}
+                              className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
+                            >
+                              <Mail className="h-3 w-3" />
+                              {company.headOffice.salesEmail}
+                            </a>
+                          </div>
+                          <p className="text-[11px] text-slate-600">
+                            <a
+                              href={errorFallback.mailtoUrl}
+                              className="inline-flex items-center gap-1 underline hover:text-navy-900"
+                            >
+                              Open an email draft instead
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="font-medium text-navy-900">
+                            Online message delivery is temporarily unavailable. Open an email draft
+                            or reach us directly:
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <Button href={errorFallback.mailtoUrl} variant="primary" size="sm">
+                              Open email draft
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>
+                            {primaryPhone && (
+                              <a
+                                href={primaryPhone.href}
+                                className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
+                              >
+                                <Phone className="h-3 w-3" />
+                                {primaryPhone.label}
+                              </a>
+                            )}
+                            <a
+                              href={`mailto:${company.headOffice.salesEmail}`}
+                              className="inline-flex items-center gap-1 font-semibold text-navy-900 underline"
+                            >
+                              <Mail className="h-3 w-3" />
+                              {company.headOffice.salesEmail}
+                            </a>
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
 

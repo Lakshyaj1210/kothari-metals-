@@ -56,7 +56,9 @@ export const company = {
   valuePropositionText:
     'We identify and act on imbalances between supply and demand, moving physical commodities from places where they are plentiful to where they are required.',
   csrPolicyUrl: '/docs/KML-CSR-POLICY.pdf',
-  csrPolicyAvailable: false,
+  csrPolicyAvailable: true,
+  csrPolicySizeLabel:
+    typeof __CSR_POLICY_SIZE_LABEL__ !== 'undefined' ? __CSR_POLICY_SIZE_LABEL__ : '1.0 MB',
   // TODO: Confirm ISO standard number and certificate details before displaying badge
   isoStandard: '',
   // TODO: Confirm GSTIN and CIN numbers
