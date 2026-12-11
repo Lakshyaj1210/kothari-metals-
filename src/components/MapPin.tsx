@@ -15,7 +15,7 @@ const SHORT_LABELS: Record<string, string> = {
   ahmedabad: 'Ahmedabad',
   chennai: 'Chennai',
   manesar: 'Manesar',
-  bangalore: 'Bengaluru',
+  bangalore: 'Bangalore',
   ludhiana: 'Ludhiana',
 };
 

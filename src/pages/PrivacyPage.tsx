@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <div className="mx-auto max-w-3xl space-y-6 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm sm:p-12">
           {SHOW_LEGAL_TEMPLATE_NOTICE && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-800">
-              Note: This is a standard template — to be reviewed and finalized by {company.name}.
+              Note: This is a standard template — to be reviewed and finalised by {company.name}.
             </div>
           )}
           <h1 className="font-heading text-3xl font-bold text-navy-900">Privacy Policy</h1>
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <h2 className="font-heading text-xl font-bold text-navy-900">2. Use of Information</h2>
           <p className="text-sm leading-relaxed text-slate-600">
             Information provided is used exclusively by our sales and regional branch teams to
-            prepare quotations, coordinate deliveries, and answer inquiries. We do not sell or rent
+            prepare quotations, coordinate deliveries, and answer enquiries. We do not sell or rent
             your data to third parties.
           </p>
           <h2 className="font-heading text-xl font-bold text-navy-900">3. Contact</h2>

@@ -267,7 +267,7 @@ export function HelixShowcase() {
               </h2>
               {isHelixViewport && !reduceMotion && (
                 <p className="mt-1.5 text-sm text-slate-300">
-                  Scroll to spiral through our supply catalog, or select any material below.
+                  Scroll to spiral through our supply catalogue, or select any material below.
                 </p>
               )}
             </div>

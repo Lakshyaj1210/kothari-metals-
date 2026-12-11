@@ -47,7 +47,7 @@ export default function ProductsPage() {
       <Section variant="dark" className="!py-16 md:!py-20">
         <div className="rise-wrap">
           <span style={{ '--i': 0 } as React.CSSProperties} className="rise block text-xs font-bold uppercase tracking-widest text-amber-400">
-            Product Catalog
+            Product Catalogue
           </span>
         </div>
         <div className="rise-wrap mt-3">

@@ -16,7 +16,7 @@ const pillars = [
     icon: Compass,
     title: 'Ownership Culture',
     description:
-      'Work in an organization exclusively owned by management and active employees, where initiative and accountability matter.',
+      'Work in an organisation exclusively owned by management and active employees, where initiative and accountability matter.',
   },
   {
     icon: Layers,

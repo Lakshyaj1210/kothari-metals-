@@ -17,7 +17,7 @@ export default function ProductDetailPage() {
         <div className="mx-auto max-w-lg text-center">
           <h1 className="font-heading text-3xl font-bold text-navy-900">Product Not Found</h1>
           <p className="mt-3 text-slate-600">
-            The requested product could not be found in our catalog.
+            The requested product could not be found in our catalogue.
           </p>
           <div className="mt-6">
             <Button to="/products" variant="primary">

@@ -52,7 +52,7 @@ export const company = {
   logo: '/images/logo.png',
   heroSubline:
     'Importing and supplying non-ferrous metals and ferro alloys to Indian industry since 1977.',
-  valuePropositionTitle: 'Creating value for our customer',
+  valuePropositionTitle: 'Creating value for our customers',
   valuePropositionText:
     'We identify and act on imbalances between supply and demand, moving physical commodities from places where they are plentiful to where they are required.',
   csrPolicyUrl: '/docs/KML-CSR-POLICY.pdf',
@@ -152,7 +152,7 @@ export const company = {
       year: '2026',
       title: '₹2,500 Cr Turnover',
       description:
-        'Reaches ₹2,500 Cr turnover as on 31.03.2026 across 6 regional branches and Kolkata HQ.',
+        'Kothari Metals reaches ₹2,500 Cr turnover as on 31.03.2026 across 6 regional branches and Kolkata HQ.',
     },
     {
       year: '2026–27',

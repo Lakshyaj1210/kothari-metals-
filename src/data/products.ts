@@ -81,7 +81,7 @@ export const products: Product[] = [
     featured: false,
     image: '/images/product-zinc-ingot.jpg',
     shortDescription:
-      'Special High Grade (SHG) 99.995% zinc ingots for galvanizing, die-casting alloys, and brass production.',
+      'Special High Grade (SHG) 99.995% zinc ingots for galvanising, die-casting alloys, and brass production.',
     specs: [
       { element: 'Zn (Zinc)', value: '99.995% min' },
       { element: 'Pb (Lead)', value: '0.003% max' },
@@ -92,7 +92,7 @@ export const products: Product[] = [
       { element: 'Al (Aluminium)', value: '0.001% max' },
     ],
     applications: [
-      'Continuous and general hot-dip galvanizing',
+      'Continuous and general hot-dip galvanising',
       'Zinc die-casting alloys',
       'Brass and copper-zinc alloy manufacturing',
     ],
@@ -105,7 +105,7 @@ export const products: Product[] = [
     heroCarousel: true,
     image: '/images/product-magnesium-ingot.jpg',
     shortDescription:
-      '99.92% pure magnesium ingots used in aluminium alloying, die casting, and steel desulphurization.',
+      '99.92% pure magnesium ingots used in aluminium alloying, die casting, and steel desulphurisation.',
     specs: [
       { element: 'Mg (Magnesium)', value: '99.92% min' },
       { element: 'Si (Silicon)', value: '0.0070% max' },
@@ -119,7 +119,7 @@ export const products: Product[] = [
     applications: [
       'Aluminium-magnesium alloy production',
       'Lightweight automotive die-cast components',
-      'Nodular iron treatment and steel desulphurization',
+      'Nodular iron treatment and steel desulphurisation',
     ],
   },
   {
@@ -131,7 +131,7 @@ export const products: Product[] = [
     image: '/images/product-manganese-metal.jpg',
     shortDescription:
       'Electrolytic manganese metal available in flakes, lumps, and briquettes for steel and aluminium alloying.',
-    variants: ['Flakes', 'Lumps', 'Briquette', 'Others'],
+    variants: ['Flakes', 'Lumps', 'Briquettes', 'Others'],
     specs: null,
     applications: [
       'Stainless and specialty steelmaking',
@@ -300,7 +300,7 @@ export const products: Product[] = [
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
     },
     shortDescription:
-      'Rare-earth misch metal alloy for cast iron nodulisation, magnesium and aluminium alloying, and ignition flints.',
+      'Rare-earth misch metal alloy for cast iron nodularisation, magnesium and aluminium alloying, and ignition flints.',
     // TODO: Confirm specs
     specs: null,
     applications: [
@@ -334,7 +334,7 @@ export const products: Product[] = [
     featured: false,
     image: '/images/product-ferro-silicon.jpg',
     shortDescription:
-      'Ferro Silicon 75% grade (70–75% Si) used as a deoxidizer and alloying agent in steel and cast iron.',
+      'Ferro Silicon 75% grade (70–75% Si) used as a deoxidiser and alloying agent in steel and cast iron.',
     // TODO: Confirm % units and min/max bounds for Ferro Silicon
     specs: [
       { element: 'Si (Silicon)', value: '70–75%' },
@@ -357,7 +357,7 @@ export const products: Product[] = [
     featured: false,
     image: '/images/product-ferro-silico-calcium.jpg',
     shortDescription:
-      'Calcium Silicide (Ca 30–32%, Si 55–60%) for steel ladle deoxidation, desulphurization, and inclusion modification.',
+      'Calcium Silicide (Ca 30–32%, Si 55–60%) for steel ladle deoxidation, desulphurisation, and inclusion modification.',
     specs: [
       { element: 'Ca (Calcium)', value: '30–32%' },
       { element: 'Si (Silicon)', value: '55–60%' },
@@ -368,7 +368,7 @@ export const products: Product[] = [
       { element: 'P (Phosphorus)', value: '0.05% max' },
     ],
     applications: [
-      'Ladle metallurgy deoxidation and desulphurization',
+      'Ladle metallurgy deoxidation and desulphurisation',
       'Inclusion shape control in high-grade steels',
       'Cored wire and foundry inoculation',
     ],
@@ -450,7 +450,7 @@ export const products: Product[] = [
     featured: false,
     image: '/images/product-ferro-phosphorus.jpg',
     shortDescription:
-      'Ferro Phosphorus (22.0–28.0% P) used in weathering steels, castings, and specialized metallurgical formulations.',
+      'Ferro Phosphorus (22.0–28.0% P) used in weathering steels, castings, and specialised metallurgical formulations.',
     specs: [
       { element: 'P (Phosphorus)', value: '22.0–28.0%' },
       { element: 'Mn (Manganese)', value: '3.0% max' },

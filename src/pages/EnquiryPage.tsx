@@ -150,7 +150,7 @@ export default function EnquiryPage() {
             className="rise max-w-2xl text-base text-slate-300"
           >
             Specify your required metal, grade, tonnage, and delivery destination. Our sales team
-            will respond promptly.
+            will respond shortly.
           </p>
         </div>
       </Section>
@@ -303,7 +303,7 @@ export default function EnquiryPage() {
                     aria-describedby={errors.companyName ? 'companyName-error' : undefined}
                     {...register('companyName')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
-                    placeholder="Organization name"
+                    placeholder="Organisation name"
                   />
                   {errors.companyName && (
                     <p id="companyName-error" role="alert" className="mt-1 text-xs text-red-600">
@@ -348,7 +348,7 @@ export default function EnquiryPage() {
                     type="text"
                     {...register('grade')}
                     className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-amber-500 focus:outline-none"
-                    placeholder='e.g. 553, 4"x4", 75% Si'
+                    placeholder='e.g. 553, 4" x 4", 75% Si'
                   />
                 </div>
               </div>

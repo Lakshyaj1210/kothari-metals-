@@ -188,7 +188,7 @@ export default function ContactPage() {
               <p className="mt-1 text-sm text-slate-600">
                 For product quotes, you can also use our{' '}
                 <TransitionLink to="/enquiry" className="font-semibold text-amber-700 underline">
-                  dedicated Enquiry form
+                  dedicated enquiry form
                 </TransitionLink>
                 .
               </p>

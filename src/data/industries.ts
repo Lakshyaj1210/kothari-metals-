@@ -34,7 +34,7 @@ export const industries: Industry[] = [
   {
     id: 'steel',
     name: 'Steel Manufacturers',
-    shortDesc: 'Deoxidizers and ferro alloys for carbon and alloy steelmaking.',
+    shortDesc: 'Deoxidisers and ferro alloys for carbon and alloy steelmaking.',
     iconName: 'Flame',
   },
   {
@@ -46,7 +46,7 @@ export const industries: Industry[] = [
   {
     id: 'foundries',
     name: 'Foundries / Stainless & Alloy Steel',
-    shortDesc: 'Primary nickel, low-carbon ferro chrome, and nodularizing alloys.',
+    shortDesc: 'Primary nickel, low-carbon ferro chrome, and nodularising alloys.',
     iconName: 'Factory',
   },
 ];
